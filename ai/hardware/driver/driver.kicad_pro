@@ -246,7 +246,7 @@
       "internal_id": "",
       "mfg": "",
       "mpn": "",
-      "sch_revision": ""
+      "sch_revision": "1"
     },
     "layer_pairs": [],
     "layer_presets": [],
@@ -739,13 +739,13 @@
         "uuid": "9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
       }
     ],
-    "used_designators": "",
+    "used_designators": "H1",
     "variants": []
   },
   "sheets": [
     [
-      "5ced691d-4439-5196-b3b5-841cb82e165c",
-      "Root"
+      "9d64b1b8-57eb-4218-8a7c-add3e4ef813a",
+      "driver"
     ]
   ],
   "text_variables": {},

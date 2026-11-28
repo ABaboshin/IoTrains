@@ -1303,6 +1303,105 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Mechanical:MountingHole"
+			(pin_names
+				(offset 1.016)
+			)
+			(exclude_from_sim no)
+			(in_bom no)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "H"
+				(at 0 5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "MountingHole"
+				(at 0 3.175 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Mounting Hole without connection"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "mounting hole"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "MountingHole*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "MountingHole_0_1"
+				(circle
+					(center 0 0)
+					(radius 1.27)
+					(stroke
+						(width 1.27)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "iotrains:BDR6133"
 			(exclude_from_sim no)
 			(in_bom yes)
@@ -4467,7 +4566,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "R8")
 					(unit 1)
 				)
@@ -4580,7 +4679,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "U2")
 					(unit 1)
 				)
@@ -4672,7 +4771,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "J1")
 					(unit 1)
 				)
@@ -4782,7 +4881,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "U1")
 					(unit 1)
 				)
@@ -4860,7 +4959,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR017")
 					(unit 1)
 				)
@@ -4938,7 +5037,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR011")
 					(unit 1)
 				)
@@ -5016,8 +5115,84 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR016")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Mechanical:MountingHole")
+		(at 125.73 227.33 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "2007094b-6e94-47de-9e93-2ec98e19e29d")
+		(property "Reference" "H1"
+			(at 128.27 226.0599 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "MountingHole"
+			(at 128.27 228.5999 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "MountingHole:MountingHole_2.1mm"
+			(at 125.73 227.33 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 125.73 227.33 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Mounting Hole without connection"
+			(at 125.73 227.33 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(instances
+			(project "driver"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
+					(reference "H1")
 					(unit 1)
 				)
 			)
@@ -5094,7 +5269,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR003")
 					(unit 1)
 				)
@@ -5172,7 +5347,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR025")
 					(unit 1)
 				)
@@ -5264,7 +5439,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "R1")
 					(unit 1)
 				)
@@ -5342,7 +5517,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#FLG02")
 					(unit 1)
 				)
@@ -5434,7 +5609,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "J2")
 					(unit 1)
 				)
@@ -5526,7 +5701,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "R6")
 					(unit 1)
 				)
@@ -5618,7 +5793,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "R5")
 					(unit 1)
 				)
@@ -5710,7 +5885,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "C4")
 					(unit 1)
 				)
@@ -5788,7 +5963,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#FLG03")
 					(unit 1)
 				)
@@ -5880,7 +6055,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "C2")
 					(unit 1)
 				)
@@ -5958,7 +6133,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR010")
 					(unit 1)
 				)
@@ -6050,7 +6225,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "R2")
 					(unit 1)
 				)
@@ -6128,7 +6303,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR029")
 					(unit 1)
 				)
@@ -6226,7 +6401,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "D1")
 					(unit 1)
 				)
@@ -6318,7 +6493,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "J5")
 					(unit 1)
 				)
@@ -6410,7 +6585,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "C5")
 					(unit 1)
 				)
@@ -6488,7 +6663,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR034")
 					(unit 1)
 				)
@@ -6566,7 +6741,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR004")
 					(unit 1)
 				)
@@ -6682,7 +6857,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "J3")
 					(unit 1)
 				)
@@ -6760,7 +6935,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR018")
 					(unit 1)
 				)
@@ -6838,7 +7013,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR009")
 					(unit 1)
 				)
@@ -6916,7 +7091,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR002")
 					(unit 1)
 				)
@@ -6994,7 +7169,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR026")
 					(unit 1)
 				)
@@ -7164,7 +7339,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "U3")
 					(unit 1)
 				)
@@ -7256,7 +7431,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "R4")
 					(unit 1)
 				)
@@ -7334,7 +7509,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR030")
 					(unit 1)
 				)
@@ -7412,7 +7587,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR032")
 					(unit 1)
 				)
@@ -7490,7 +7665,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR015")
 					(unit 1)
 				)
@@ -7568,7 +7743,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#FLG01")
 					(unit 1)
 				)
@@ -7660,7 +7835,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "C1")
 					(unit 1)
 				)
@@ -7738,7 +7913,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR005")
 					(unit 1)
 				)
@@ -7816,7 +7991,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR021")
 					(unit 1)
 				)
@@ -7908,7 +8083,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "R7")
 					(unit 1)
 				)
@@ -7986,7 +8161,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR033")
 					(unit 1)
 				)
@@ -8078,7 +8253,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "C3")
 					(unit 1)
 				)
@@ -8170,7 +8345,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "R3")
 					(unit 1)
 				)
@@ -8248,7 +8423,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR027")
 					(unit 1)
 				)
@@ -8326,7 +8501,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR014")
 					(unit 1)
 				)
@@ -8404,7 +8579,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR019")
 					(unit 1)
 				)
@@ -8496,7 +8671,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "L1")
 					(unit 1)
 				)
@@ -8574,7 +8749,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR007")
 					(unit 1)
 				)
@@ -8652,7 +8827,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR028")
 					(unit 1)
 				)
@@ -8730,7 +8905,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR020")
 					(unit 1)
 				)
@@ -8846,7 +9021,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "J4")
 					(unit 1)
 				)
@@ -8924,7 +9099,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR001")
 					(unit 1)
 				)
@@ -9002,7 +9177,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR006")
 					(unit 1)
 				)
@@ -9080,7 +9255,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR031")
 					(unit 1)
 				)
@@ -9158,7 +9333,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR008")
 					(unit 1)
 				)
@@ -9236,7 +9411,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR023")
 					(unit 1)
 				)
@@ -9314,7 +9489,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR012")
 					(unit 1)
 				)
@@ -9392,7 +9567,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR022")
 					(unit 1)
 				)
@@ -9470,7 +9645,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR013")
 					(unit 1)
 				)
@@ -9548,7 +9723,7 @@
 		)
 		(instances
 			(project "driver"
-				(path "/5ced691d-4439-5196-b3b5-841cb82e165c"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR024")
 					(unit 1)
 				)
