@@ -418,7 +418,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Connector_Generic:Conn_01x05"
+		(symbol "Connector_Generic:Conn_01x06"
 			(pin_names
 				(offset 1.016)
 				(hide yes)
@@ -438,8 +438,8 @@
 					)
 				)
 			)
-			(property "Value" "Conn_01x05"
-				(at 0 -7.62 0)
+			(property "Value" "Conn_01x06"
+				(at 0 -10.16 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -470,7 +470,7 @@
 					)
 				)
 			)
-			(property "Description" "Generic connector, single row, 01x05, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(property "Description" "Generic connector, single row, 01x06, script generated (kicad-library-utils/schlib/autogen/connector/)"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -503,10 +503,10 @@
 					)
 				)
 			)
-			(symbol "Conn_01x05_1_1"
+			(symbol "Conn_01x06_1_1"
 				(rectangle
 					(start -1.27 6.35)
-					(end 1.27 -6.35)
+					(end 1.27 -8.89)
 					(stroke
 						(width 0.254)
 						(type default)
@@ -562,6 +562,17 @@
 				(rectangle
 					(start -1.27 -4.953)
 					(end 0 -5.207)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -7.493)
+					(end 0 -7.747)
 					(stroke
 						(width 0.1524)
 						(type default)
@@ -653,6 +664,24 @@
 						)
 					)
 					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -7.62 0)
+					(length 3.81)
+					(name "Pin_6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -3447,6 +3476,10 @@
 	(no_connect
 		(at 93.98 81.28)
 		(uuid "b3d7b124-a32d-5fe4-83f5-3e745da9f3bc")
+	)
+	(no_connect
+		(at 353.06 134.62)
+		(uuid "b8fb4cd4-8b7b-4aa4-924b-531f17c30632")
 	)
 	(no_connect
 		(at 241.3 76.2)
@@ -7395,7 +7428,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector_Generic:Conn_01x05")
+		(lib_id "Connector_Generic:Conn_01x06")
 		(at 358.14 127 0)
 		(unit 1)
 		(body_style 1)
@@ -7417,7 +7450,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "Conn_01x05"
+		(property "Value" "Conn_01x06"
 			(at 360.68 128.2699 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7428,7 +7461,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_JST:JST_SHL_SM05B-SHLS-TF_1x05-1MP_P1.00mm_Horizontal"
+		(property "Footprint" "Connector_JST:JST_SHL_SM06B-SHLS-TF_1x06-1MP_P1.00mm_Horizontal"
 			(at 358.14 127 0)
 			(hide yes)
 			(show_name no)
@@ -7450,7 +7483,7 @@
 				)
 			)
 		)
-		(property "Description" "Generic connector, single row, 01x05, script generated (kicad-library-utils/schlib/autogen/connector/)"
+		(property "Description" "Generic connector, single row, 01x06, script generated (kicad-library-utils/schlib/autogen/connector/)"
 			(at 358.14 127 0)
 			(hide yes)
 			(show_name no)
@@ -7461,7 +7494,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C5306127"
+		(property "LCSC" "C265110"
 			(at 358.14 127 0)
 			(hide yes)
 			(show_name no)
@@ -7486,6 +7519,9 @@
 		)
 		(pin "1"
 			(uuid "c8b81520-27f3-4516-bebe-c79b93a20e5d")
+		)
+		(pin "6"
+			(uuid "86b3dc87-37b7-4a3f-ae5f-b705fbfd615a")
 		)
 		(instances
 			(project "mcu"

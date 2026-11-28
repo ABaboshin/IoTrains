@@ -1,4 +1,4 @@
-"""Regenerate everything: python build.py [board ...]   (place + autoroute + checks + review image)"""
+"""Regenerate the driver board: python build.py   (schematic + place + autoroute + checks)"""
 import subprocess
 import sys
 import tempfile
@@ -6,7 +6,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 KICAD_PY = r"C:\Program Files\KiCad\10.0\bin\python.exe"
-boards = sys.argv[1:] or ["mcu", "driver"]
+boards = sys.argv[1:] or ["driver"]
 
 
 def run(python, script, *args):

@@ -133,16 +133,24 @@ def place(name):
             for pad in hits:
                 pad.SetNet(net)
 
-    for net_name, width, points in spec["tracks"]:
+    for net_name, width, points, *bottom in spec["tracks"]:
         for a, b in zip(points, points[1:]):
             track = pcbnew.PCB_TRACK(board)
             track.SetStart(mm(*a))
             track.SetEnd(mm(*b))
             track.SetWidth(pcbnew.FromMM(width))
-            track.SetLayer(pcbnew.F_Cu)
+            track.SetLayer(pcbnew.B_Cu if bottom else pcbnew.F_Cu)
             track.SetNet(board.FindNet(net_name))
             track.SetLocked(True)
             board.Add(track)
+    for net_name, x, y in spec.get("vias", []):
+        via = pcbnew.PCB_VIA(board)
+        via.SetPosition(mm(x, y))
+        via.SetWidth(pcbnew.F_Cu, pcbnew.FromMM(0.6))
+        via.SetDrill(pcbnew.FromMM(0.3))
+        via.SetNet(board.FindNet(net_name))
+        via.SetLocked(True)
+        board.Add(via)
 
     pcbnew.SaveBoard(str(pcb_path), board)
     print(f"    placed {len(fps)} footprints")

@@ -1,5 +1,6 @@
-"""Single source of truth for both boards: parts, nets, schematic and PCB placement.
+"""Source of the generated driver board: parts, nets, schematic and PCB placement.
 
+The MCU board is no longer generated: it is edited by hand in KiCad, and regenerating it would overwrite that work.
 pins map a pin name or number to a net; None marks an intentional no-connect.
 sch = (x, y) on the sheet, pcb = (x, y, rotation) relative to the board's top-left corner.
 """
@@ -7,12 +8,12 @@ sch = (x, y) on the sheet, pcb = (x, y, rotation) relative to the board's top-le
 R0402 = "Resistor_SMD:R_0402_1005Metric"
 R0603 = "Resistor_SMD:R_0603_1608Metric"
 C0402 = "Capacitor_SMD:C_0402_1005Metric"
-C0603 = "Capacitor_SMD:C_0603_1608Metric"
 C0805 = "Capacitor_SMD:C_0805_2012Metric"
 S2B = "LIB_S2B-ZR_LF__SN_:S2BZRLFSN"
 SM10B = "LIB_SM10B-SRSS-TB_LF__SN_:SM10B-SRSS-TB"
 
-LINK = {"1": "GND", "2": "+3V3", "3": "GSCLK", "4": "BLANK", "5": "SIN", "6": "SCLK", "7": "XLAT", "8": "VPRG",
+# pins 3..8 are ESP32 IO11..IO16 on the MCU board; 6..8 are spare
+LINK = {"1": "GND", "2": "+3V3", "3": "LED_RST", "4": "SCL", "5": "SDA", "6": None, "7": None, "8": None,
         "9": "MOT_A", "10": "MOT_B"}
 
 
@@ -36,66 +37,26 @@ def flag(n, net, sch):
     return part(f"#FLG0{n}", "power:PWR_FLAG", "PWR_FLAG", "", "", {"1": net}, sch)
 
 
-ESP_PINS = {
-    "3V3": "+3V3", "EN": "EN", "IO0": "BOOT",
-    "IO11": "GSCLK", "IO12": "BLANK", "IO13": "SIN", "IO14": "SCLK", "IO15": "XLAT", "IO16": "VPRG",
-    "IO17": "MOT_A", "IO18": "MOT_B", "IO19": "USB_D-", "IO20": "USB_D+",
-    "IO21": "AMP_SD", "IO47": "I2S_DIN", "IO33": "I2S_BCLK", "IO34": "I2S_LRCLK",
-}
-ESP_PINS.update({f"IO{n}": None for n in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 26, 35, 36, 37, 38, 39, 40, 41, 42, 45, 46, 48)})
-ESP_PINS.update({"TXD0": None, "RXD0": None, "GND*": "GND"})
-
-MCU = dict(
-    name="mcu",
-    title="IoTrains MCU board (ESP32-S3 + I2S amplifier)",
-    size=(23.0, 40.0),
-    keepouts=[(0.0, 0.0, 23.0, 5.3)],
-    classes={"Power": (0.35, ["GND", "+3V3"]), "Audio": (0.3, ["/SPK+", "/SPK-"])},
-    parts=[
-        part("U1", "iotrains:ESP32-S3-MINI-1-N8", "ESP32-S3-MINI-1-N8", "iotrains:XCVR_ESP32-S3-MINI-1-N8", "C2913206",
-             ESP_PINS, (109.22, 76.2), (11.6, 13.05, 0)),
-        cap("C1", "10uF", "C19702", "+3V3", "GND", (165.1, 60.96), (1.0, 6.95, 90), C0603),
-        cap("C2", "100nF", "C1525", "+3V3", "GND", (177.8, 60.96), (2.8, 6.95, 90)),
-        res("R1", "10k", "C25744", "+3V3", "EN", (165.1, 96.52), (21.0, 7.1, 90)),
-        cap("C3", "1uF", "C52923", "EN", "GND", (177.8, 96.52), (22.2, 7.1, 90)),
-        part("SW1", "Switch:SW_Push", "BOOT", "iotrains:SW_SPST_TS-1088-xR020", "C720477",
-             {"1": "BOOT", "2": "GND"}, (198.12, 81.28), (1.85, 11.6, 270)),
-        part("SW2", "Switch:SW_Push", "RESET", "iotrains:SW_SPST_TS-1088-xR020", "C720477",
-             {"1": "EN", "2": "GND"}, (198.12, 96.52), (21.35, 11.3, 270)),
-        part("U2", "Audio:MAX98357A", "MAX98357AETE+T", "Package_DFN_QFN:TQFN-16-1EP_3x3mm_P0.5mm_EP1.23x1.23mm",
-             "C910544",
-             {"DIN": "I2S_DIN", "GAIN_SLOT": None, "GND": "GND", "~{SD_MODE}": "AMP_SD", "VDD": "+3V3",
-              "OUTP": "SPK+", "OUTN": "SPK-", "LRCLK": "I2S_LRCLK", "BCLK": "I2S_BCLK", "PAD": "GND"},
-             (254.0, 71.12), (18.6, 28.5, 0)),
-        res("R2", "510k", "C11616", "+3V3", "AMP_SD", (223.52, 109.22), (15.2, 27.6, 90)),
-        cap("C4", "10uF", "C19702", "+3V3", "GND", (236.22, 109.22), (16.9, 31.4, 180), C0603),
-        cap("C5", "100nF", "C1525", "+3V3", "GND", (248.92, 109.22), (19.4, 31.4, 0)),
-        # bottom edge, left to right: LINK, USB, SPK (bodies about 0.2 mm apart)
-        part("J1", "Connector_Generic:Conn_01x10", "LINK", SM10B, "C160409", LINK, (330.2, 71.12), (0.75, 35.1, 0)),
-        conn2("J2", "USB", "USB_D+", "USB_D-", (330.2, 109.22), (14.95, 35.0, 0)),
-        conn2("J4", "SPK", "SPK+", "SPK-", (330.2, 129.54), (19.75, 35.0, 0)),
-        flag(1, "+3V3", (289.56, 180.34)),
-        flag(2, "GND", (302.26, 180.34)),
-    ],
-    notes=[
-        (150, 40, "ESP32-S3-MINI-1-N8: USB on IO19/IO20, TLC5940 on IO11..IO16, motor on IO17/IO18"),
-        (215, 46, "I2S amplifier: SD_MODE = 510k pull-up -> (L+R)/2, drive IO21 low to mute. Gain 9 dB (GAIN open)."),
-        (300, 50, "LINK (1:1 to driver board): 1 GND, 2 3V3, 3..8 = IO11..IO16, 9/10 = motor A/B"),
-        (300, 100, "USB: 1 D+, 2 D-   SPK: 4..8 ohm speaker   (3.3 V arrives over LINK pin 2)"),
-    ],
-    silk=[
-        (11.5, 10.0, "IoTrains MCU"), (11.5, 12.0, "ESP32-S3"),
-        (15.7, 31.6, "USB"), (14.5, 33.2, "D+"), (16.9, 33.2, "D-"), (20.5, 33.2, "SPK"),
-        (6.75, 37.5, "LINK"), (2.25, 37.5, "1"), (11.25, 37.5, "10"),
-        (4.5, 11.6, "BOOT"), (18.4, 11.3, "RST"),
-    ],
-    tracks=[],
-)
-
-TLC_PINS = {"GND": "GND", "PAD": "GND", "VCC": "+3V3", "DCPRG": "+3V3", "IREF": "IREF", "BLANK": "BLANK",
-            "XLAT": "XLAT", "SCLK": "SCLK", "SIN": "SIN", "VPRG": "VPRG", "GSCLK": "GSCLK", "XERR": None, "SOUT": None}
+TLC_PINS = {"VCC": "+3V3", "GND": "GND", "SDA": "SDA", "SCL": "SCL", "~{RESET}": "LED_RST", "REXT": "REXT",
+            "A0": "GND", "A1": "GND", "A2": "GND", "A3": "GND"}
 TLC_PINS.update({f"OUT{n}": f"LED{n}" for n in range(8)})
 TLC_PINS.update({f"OUT{n}": None for n in range(8, 16)})
+
+
+def led_bus():
+    """LED0..7 from U3 to J4: top-layer stub to a via, bottom layer down the left edge, via next to the J4 pad."""
+    tracks, vias = [], []
+    for k, dy in enumerate((-0.975, -0.325, 0.325, 0.975, 2.275, 2.925, 3.575, 4.225)):
+        net, pin_y, x, pad_x = f"/LED{k}", 14.5 + dy, 0.7 + 0.6 * k, 8.0 + k
+        row = 33.2 if k == 0 else 32.95 - 0.35 * k
+        tracks.append((net, 0.2, [(6.14, pin_y), (x, pin_y)]))
+        tracks.append((net, 0.2, [(x, pin_y), (x, row), (pad_x, row), (pad_x, 33.2)], "B"))
+        tracks.append((net, 0.2, [(pad_x, 33.2), (pad_x, 34.76)]))
+        vias += [(net, x, pin_y), (net, pad_x, 33.2)]
+    return tracks, vias
+
+
+LED_TRACKS, LED_VIAS = led_bus()
 
 DRIVER = dict(
     name="driver",
@@ -127,13 +88,13 @@ DRIVER = dict(
         res("R3", "100k", "C25741", "MOT_A", "GND", (134.62, 127.0), (20.4, 24.2, 90)),
         res("R4", "100k", "C25741", "MOT_B", "GND", (147.32, 127.0), (21.8, 24.2, 90)),
         conn2("J2", "MOTOR", "MOTOR_A", "MOTOR_B", (175.26, 127.0), (19.7, 35.0, 0)),
-        part("U3", "Driver_LED:TLC5940PWP", "TLC5940PWP",
-             "Package_SO:HTSSOP-28-1EP_4.4x9.7mm_P0.65mm_EP3.4x9.5mm_Mask2.4x6.17mm_ThermalVias", "C181653",
+        part("U3", "iotrains:TLC59116", "TLC59116IPWR", "Package_SO:TSSOP-28_4.4x9.7mm_P0.65mm", "C131194",
              TLC_PINS, (254.0, 124.46), (9.0, 14.5, 0)),
-        res("R5", "4.7k", "C25900", "IREF", "GND", (180.34, 177.8), (15.2, 11.3, 0)),
-        res("R6", "10k", "C25744", "+3V3", "BLANK", (193.04, 177.8), (15.2, 12.8, 0)),
-        res("R7", "10k", "C25744", "VPRG", "GND", (205.74, 177.8), (15.2, 14.3, 0)),
-        cap("C5", "100nF", "C1525", "+3V3", "GND", (218.44, 177.8), (15.2, 9.8, 0)),
+        res("R5", "1.5k", "C25867", "GND", "REXT", (167.64, 177.8), (4.0, 10.3, 0)),
+        res("R6", "4.7k", "C25900", "SDA", "+3V3", (180.34, 177.8), (15.4, 10.9, 0)),
+        res("R7", "4.7k", "C25900", "SCL", "+3V3", (193.04, 177.8), (15.4, 12.0, 0)),
+        res("R8", "10k", "C25744", "LED_RST", "+3V3", (205.74, 177.8), (15.4, 13.1, 0)),
+        cap("C5", "100nF", "C1525", "+3V3", "GND", (218.44, 177.8), (13.9, 9.6, 0)),
         part("J3", "Connector_Generic:Conn_01x10", "LINK", SM10B, "C160409", LINK, (330.2, 60.96), (14.5, 4.9, 180)),
         part("J4", "Connector_Generic:Conn_01x10", "LED", SM10B, "C160409",
              {"1": "VM", "10": "VM", **{str(n + 2): f"LED{n}" for n in range(8)}}, (330.2, 124.46), (5.5, 35.1, 0)),
@@ -146,9 +107,10 @@ DRIVER = dict(
         (35, 40, "12V DC in, either polarity -> bridge -> VM (about 10 V). Absolute max input 16 V."),
         (120, 35, "TPS629210: VSET 249k = 3.3 V, S-CONF 52.3k = 2.5 MHz forced PWM, output discharge off"),
         (35, 105, "BDR6133: INA/INB from ESP32 (100k pull-downs keep the motor off during boot)"),
-        (175, 160, "TLC5940: Imax = 39.06 / R5 = 8.3 mA per channel. BLANK pull-up keeps LEDs off until firmware runs."),
+        (150, 160, "TLC59116: I2C address 0x60. Default current = 1.26 V / R5 x 15 = 12.5 mA per channel (IREF register lowers it)."),
+        (150, 165, "Outputs are off after power-up. RESET is pulled high; the MCU may drive it low to reset the chip."),
         (300, 100, "LED: 1 and 10 = LED anodes (VM), 2..9 = OUT0..OUT7 (current sinks)"),
-        (300, 40, "LINK: 1:1 cable to the MCU board (pin n to pin n)"),
+        (300, 40, "LINK: 1:1 cable to the MCU board. 3 = reset (IO11), 4 = SCL (IO12), 5 = SDA (IO13), 6..8 spare"),
         (300, 150, "3V3: 1 GND, 2 +3V3. Only for powering the boards without 12 V."),
     ],
     silk=[
@@ -160,7 +122,7 @@ DRIVER = dict(
     ],
     # keep autorouted tracks and vias off the bottom layer under the buck converter
     route_keepouts=[(5.4, 20.9, 13.3, 29.0)],
-    # hand-routed buck converter: (net, width, points) on F.Cu, locked so the autorouter keeps them
+    # hand-routed and locked so the autorouter keeps them: (net, width, points[, "B" for the bottom layer])
     tracks=[
         ("/VM", 0.5, [(5.65, 25.03), (6.5, 25.95), (7.7, 25.95)]),
         ("/VM", 0.3, [(7.7, 25.95), (8.2, 25.75), (9.36, 25.75), (9.36, 25.25)]),
@@ -170,7 +132,8 @@ DRIVER = dict(
         ("+3V3", 0.5, [(9.7, 22.4), (7.95, 22.2)]),
         ("/SCONF", 0.2, [(9.36, 26.25), (9.36, 27.6), (9.38, 28.0)]),
         ("/VSET", 0.2, [(10.84, 26.25), (10.84, 27.6), (10.82, 28.0)]),
-    ],
+    ] + LED_TRACKS,
+    vias=LED_VIAS,
 )
 
-BOARDS = {"mcu": MCU, "driver": DRIVER}
+BOARDS = {"driver": DRIVER}
