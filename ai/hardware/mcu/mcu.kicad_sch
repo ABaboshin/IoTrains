@@ -418,7 +418,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Connector_Generic:Conn_01x02"
+		(symbol "Connector_Generic:Conn_01x05"
 			(pin_names
 				(offset 1.016)
 				(hide yes)
@@ -429,7 +429,7 @@
 			(in_pos_files yes)
 			(duplicate_pin_numbers_are_jumpers no)
 			(property "Reference" "J"
-				(at 0 2.54 0)
+				(at 0 7.62 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -438,8 +438,8 @@
 					)
 				)
 			)
-			(property "Value" "Conn_01x02"
-				(at 0 -5.08 0)
+			(property "Value" "Conn_01x05"
+				(at 0 -7.62 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -470,7 +470,7 @@
 					)
 				)
 			)
-			(property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(property "Description" "Generic connector, single row, 01x05, script generated (kicad-library-utils/schlib/autogen/connector/)"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -503,16 +503,38 @@
 					)
 				)
 			)
-			(symbol "Conn_01x02_1_1"
+			(symbol "Conn_01x05_1_1"
 				(rectangle
-					(start -1.27 1.27)
-					(end 1.27 -3.81)
+					(start -1.27 6.35)
+					(end 1.27 -6.35)
 					(stroke
 						(width 0.254)
 						(type default)
 					)
 					(fill
 						(type background)
+					)
+				)
+				(rectangle
+					(start -1.27 5.207)
+					(end 0 4.953)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 2.667)
+					(end 0 2.413)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
 					)
 				)
 				(rectangle
@@ -537,8 +559,19 @@
 						(type none)
 					)
 				)
+				(rectangle
+					(start -1.27 -4.953)
+					(end 0 -5.207)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
 				(pin passive line
-					(at -5.08 0 0)
+					(at -5.08 5.08 0)
 					(length 3.81)
 					(name "Pin_1"
 						(effects
@@ -556,7 +589,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -2.54 0)
+					(at -5.08 2.54 0)
 					(length 3.81)
 					(name "Pin_2"
 						(effects
@@ -566,6 +599,60 @@
 						)
 					)
 					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "Pin_3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -2.54 0)
+					(length 3.81)
+					(name "Pin_4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -5.08 0)
+					(length 3.81)
+					(name "Pin_5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -3513,16 +3600,6 @@
 	)
 	(wire
 		(pts
-			(xy 325.12 129.54) (xy 322.58 129.54)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "331322ac-0967-59cf-ad83-a7fef0c1ebac")
-	)
-	(wire
-		(pts
 			(xy 124.46 149.86) (xy 127 149.86)
 		)
 		(stroke
@@ -3583,16 +3660,6 @@
 	)
 	(wire
 		(pts
-			(xy 325.12 109.22) (xy 322.58 109.22)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3fe14e6f-812f-569e-bbd1-21658d8bfb06")
-	)
-	(wire
-		(pts
 			(xy 124.46 106.68) (xy 127 106.68)
 		)
 		(stroke
@@ -3620,6 +3687,16 @@
 			(type default)
 		)
 		(uuid "4ce80b69-b946-5ea4-9182-c08687e7e939")
+	)
+	(wire
+		(pts
+			(xy 353.06 121.92) (xy 350.52 121.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4d7fd9ac-731a-4d86-bd5a-7b11eefdb353")
 	)
 	(wire
 		(pts
@@ -3723,16 +3800,6 @@
 	)
 	(wire
 		(pts
-			(xy 325.12 132.08) (xy 322.58 132.08)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "5b46ed6f-7ece-571f-bfd1-ed2b3d11c600")
-	)
-	(wire
-		(pts
 			(xy 193.04 96.52) (xy 190.5 96.52)
 		)
 		(stroke
@@ -3823,6 +3890,16 @@
 	)
 	(wire
 		(pts
+			(xy 353.06 129.54) (xy 350.52 129.54)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "78462ba2-d7a5-4230-8761-42827e7b2be6")
+	)
+	(wire
+		(pts
 			(xy 203.2 81.28) (xy 205.74 81.28)
 		)
 		(stroke
@@ -3910,16 +3987,6 @@
 			(type default)
 		)
 		(uuid "92ef91bc-1b19-50b1-8928-fdc48fca4736")
-	)
-	(wire
-		(pts
-			(xy 325.12 111.76) (xy 322.58 111.76)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "96fca918-d8b1-581a-a980-9c6fb75afdea")
 	)
 	(wire
 		(pts
@@ -4223,6 +4290,16 @@
 	)
 	(wire
 		(pts
+			(xy 353.06 124.46) (xy 350.52 124.46)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e6fa320a-79b5-4959-80bb-290e0c6cf4b0")
+	)
+	(wire
+		(pts
 			(xy 124.46 137.16) (xy 127 137.16)
 		)
 		(stroke
@@ -4270,6 +4347,16 @@
 			(type default)
 		)
 		(uuid "f4788e08-9405-5cc2-b130-dc012b969d8e")
+	)
+	(wire
+		(pts
+			(xy 353.06 132.08) (xy 350.52 132.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f4d11a09-b7d2-4823-9bcb-09064b0dc822")
 	)
 	(wire
 		(pts
@@ -4361,16 +4448,6 @@
 		)
 		(uuid "11a8ca27-5eaa-5f6f-9aaa-882090cb9571")
 	)
-	(label "SPK-"
-		(at 322.58 132.08 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "155482bd-a4be-5f9d-aa55-4fa9e47fe1cb")
-	)
 	(label "VPRG"
 		(at 322.58 78.74 180)
 		(effects
@@ -4381,6 +4458,16 @@
 		)
 		(uuid "1b8c4d9c-d030-578e-8ad4-cc041bb4891c")
 	)
+	(label "USB_D-"
+		(at 350.52 121.92 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "1f3cc33b-93f1-4f5e-a09e-9185a26b6ea5")
+	)
 	(label "AMP_SD"
 		(at 223.52 115.57 270)
 		(effects
@@ -4390,16 +4477,6 @@
 			(justify right bottom)
 		)
 		(uuid "22323fa8-8f5b-50bd-b6e5-d9115c6679bd")
-	)
-	(label "SPK+"
-		(at 322.58 129.54 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "2498395a-d239-5e02-bfa1-f438703fd2fb")
 	)
 	(label "BLANK"
 		(at 322.58 68.58 180)
@@ -4471,6 +4548,16 @@
 		)
 		(uuid "56d5c070-ea40-5468-9bd3-a10821f63c48")
 	)
+	(label "SPK+"
+		(at 350.52 129.54 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "62301e64-c11c-46fb-8a61-178984955720")
+	)
 	(label "USB_D-"
 		(at 127 58.42 0)
 		(effects
@@ -4531,16 +4618,6 @@
 		)
 		(uuid "83b2c7fa-02ee-5c24-9893-fbb15245c275")
 	)
-	(label "USB_D-"
-		(at 322.58 111.76 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "8ab0172c-10a6-5ab0-96a9-32ba1abd3c12")
-	)
 	(label "MOT_B"
 		(at 322.58 83.82 180)
 		(effects
@@ -4581,6 +4658,16 @@
 		)
 		(uuid "c093dfd3-806a-5c73-a6f6-3a0b5d7c0d94")
 	)
+	(label "SPK-"
+		(at 350.52 132.08 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "c0fb12b1-36b4-453e-9a7d-a32bb9c72eb4")
+	)
 	(label "EN"
 		(at 190.5 96.52 180)
 		(effects
@@ -4600,6 +4687,16 @@
 			(justify right bottom)
 		)
 		(uuid "ca513864-6c3c-5ef5-9dbf-d168801f5508")
+	)
+	(label "USB_D+"
+		(at 350.52 124.46 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "cc6747a5-89f9-4c5d-ab3e-9256ddd3e33f")
 	)
 	(label "EN"
 		(at 177.8 90.17 90)
@@ -4641,16 +4738,6 @@
 		)
 		(uuid "dd1a10a8-9a42-56b6-adb0-36316ebb0328")
 	)
-	(label "USB_D+"
-		(at 322.58 109.22 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "dddc544b-db89-5fe1-aab0-e9fa917e5108")
-	)
 	(label "BOOT"
 		(at 190.5 81.28 180)
 		(effects
@@ -4690,98 +4777,6 @@
 			(justify left bottom)
 		)
 		(uuid "f74f7d5a-0abe-5f63-bcaa-47313adbe391")
-	)
-	(symbol
-		(lib_id "Connector_Generic:Conn_01x02")
-		(at 330.2 109.22 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "02e06dda-cdef-53b9-b721-9b94597e0cf6")
-		(property "Reference" "J2"
-			(at 327.66 104.14 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "USB"
-			(at 327.66 116.84 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "LIB_S2B-ZR_LF__SN_:S2BZRLFSN"
-			(at 330.2 109.22 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 330.2 109.22 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 330.2 109.22 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C157930"
-			(at 330.2 109.22 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "ec183d5e-f46d-580a-b0e3-d8a142106570")
-		)
-		(pin "2"
-			(uuid "264dac37-83b7-5512-ad17-56edc9fed82d")
-		)
-		(instances
-			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
-					(reference "J2")
-					(unit 1)
-				)
-			)
-		)
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -4854,7 +4849,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR004")
 					(unit 1)
 				)
@@ -4946,7 +4941,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "C1")
 					(unit 1)
 				)
@@ -5024,7 +5019,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR035")
 					(unit 1)
 				)
@@ -5102,7 +5097,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#FLG02")
 					(unit 1)
 				)
@@ -5180,7 +5175,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR019")
 					(unit 1)
 				)
@@ -5258,7 +5253,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR037")
 					(unit 1)
 				)
@@ -5336,7 +5331,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR010")
 					(unit 1)
 				)
@@ -5414,7 +5409,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR052")
 					(unit 1)
 				)
@@ -5492,7 +5487,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR018")
 					(unit 1)
 				)
@@ -5570,7 +5565,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR038")
 					(unit 1)
 				)
@@ -5648,7 +5643,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR025")
 					(unit 1)
 				)
@@ -5726,100 +5721,8 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR046")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Connector_Generic:Conn_01x02")
-		(at 330.2 129.54 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "322c5587-c160-597f-8826-efe7148912c2")
-		(property "Reference" "J4"
-			(at 327.66 124.46 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "SPK"
-			(at 327.66 137.16 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "LIB_S2B-ZR_LF__SN_:S2BZRLFSN"
-			(at 330.2 129.54 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 330.2 129.54 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 330.2 129.54 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C157930"
-			(at 330.2 129.54 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "e4137e2e-c766-58c7-9614-c5c2a85e828f")
-		)
-		(pin "2"
-			(uuid "30897a93-e7df-54e6-ad38-158199b247f3")
-		)
-		(instances
-			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
-					(reference "J4")
 					(unit 1)
 				)
 			)
@@ -5896,7 +5799,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR050")
 					(unit 1)
 				)
@@ -5974,7 +5877,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR016")
 					(unit 1)
 				)
@@ -6052,7 +5955,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR040")
 					(unit 1)
 				)
@@ -6130,7 +6033,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR030")
 					(unit 1)
 				)
@@ -6208,7 +6111,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR009")
 					(unit 1)
 				)
@@ -6286,7 +6189,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR020")
 					(unit 1)
 				)
@@ -6378,7 +6281,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "C2")
 					(unit 1)
 				)
@@ -6456,7 +6359,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR042")
 					(unit 1)
 				)
@@ -6534,7 +6437,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR011")
 					(unit 1)
 				)
@@ -6626,7 +6529,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "C5")
 					(unit 1)
 				)
@@ -6704,7 +6607,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR045")
 					(unit 1)
 				)
@@ -6782,7 +6685,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR012")
 					(unit 1)
 				)
@@ -6860,7 +6763,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR023")
 					(unit 1)
 				)
@@ -6938,7 +6841,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR007")
 					(unit 1)
 				)
@@ -7016,7 +6919,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR043")
 					(unit 1)
 				)
@@ -7094,7 +6997,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR015")
 					(unit 1)
 				)
@@ -7172,7 +7075,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR041")
 					(unit 1)
 				)
@@ -7250,7 +7153,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR053")
 					(unit 1)
 				)
@@ -7328,7 +7231,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR024")
 					(unit 1)
 				)
@@ -7406,7 +7309,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR034")
 					(unit 1)
 				)
@@ -7484,8 +7387,110 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR027")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x05")
+		(at 358.14 127 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "89b81698-0f07-48df-9255-4f4f279af07b")
+		(property "Reference" "J3"
+			(at 360.68 125.7299 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "Conn_01x05"
+			(at 360.68 128.2699 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Connector_JST:JST_SHL_SM05B-SHLS-TF_1x05-1MP_P1.00mm_Horizontal"
+			(at 358.14 127 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 358.14 127 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Generic connector, single row, 01x05, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 358.14 127 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C5306127"
+			(at 358.14 127 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "3"
+			(uuid "cae76e57-4bd1-4744-a178-de85db108de0")
+		)
+		(pin "5"
+			(uuid "2b01b43b-1a7c-4617-9e89-754859c35ac7")
+		)
+		(pin "2"
+			(uuid "1a4137cb-8b81-4731-b591-a3141beb548e")
+		)
+		(pin "4"
+			(uuid "a07ee955-b9a3-4fda-96f8-1ace8052367f")
+		)
+		(pin "1"
+			(uuid "c8b81520-27f3-4516-bebe-c79b93a20e5d")
+		)
+		(instances
+			(project "mcu"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
+					(reference "J3")
 					(unit 1)
 				)
 			)
@@ -7789,7 +7794,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "U1")
 					(unit 1)
 				)
@@ -7867,7 +7872,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR001")
 					(unit 1)
 				)
@@ -7945,7 +7950,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR051")
 					(unit 1)
 				)
@@ -8023,7 +8028,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR013")
 					(unit 1)
 				)
@@ -8101,7 +8106,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#FLG01")
 					(unit 1)
 				)
@@ -8179,7 +8184,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR017")
 					(unit 1)
 				)
@@ -8271,7 +8276,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "C4")
 					(unit 1)
 				)
@@ -8363,7 +8368,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "R2")
 					(unit 1)
 				)
@@ -8455,7 +8460,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "C3")
 					(unit 1)
 				)
@@ -8533,7 +8538,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR008")
 					(unit 1)
 				)
@@ -8611,7 +8616,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR021")
 					(unit 1)
 				)
@@ -8689,7 +8694,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR003")
 					(unit 1)
 				)
@@ -8767,7 +8772,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR033")
 					(unit 1)
 				)
@@ -8859,7 +8864,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "SW2")
 					(unit 1)
 				)
@@ -8937,7 +8942,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR039")
 					(unit 1)
 				)
@@ -9015,7 +9020,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR036")
 					(unit 1)
 				)
@@ -9093,7 +9098,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR044")
 					(unit 1)
 				)
@@ -9171,7 +9176,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR002")
 					(unit 1)
 				)
@@ -9249,7 +9254,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR031")
 					(unit 1)
 				)
@@ -9327,7 +9332,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR005")
 					(unit 1)
 				)
@@ -9405,7 +9410,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR014")
 					(unit 1)
 				)
@@ -9521,7 +9526,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "J1")
 					(unit 1)
 				)
@@ -9599,7 +9604,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR047")
 					(unit 1)
 				)
@@ -9736,7 +9741,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "U2")
 					(unit 1)
 				)
@@ -9814,7 +9819,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR029")
 					(unit 1)
 				)
@@ -9892,7 +9897,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR006")
 					(unit 1)
 				)
@@ -9970,7 +9975,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR028")
 					(unit 1)
 				)
@@ -10048,7 +10053,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR026")
 					(unit 1)
 				)
@@ -10140,7 +10145,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "SW1")
 					(unit 1)
 				)
@@ -10218,7 +10223,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR022")
 					(unit 1)
 				)
@@ -10296,7 +10301,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR049")
 					(unit 1)
 				)
@@ -10388,7 +10393,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "R1")
 					(unit 1)
 				)
@@ -10466,7 +10471,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR048")
 					(unit 1)
 				)
@@ -10544,7 +10549,7 @@
 		)
 		(instances
 			(project "mcu"
-				(path "/6a380b5f-f689-5375-ad23-32ac2c1dbb59"
+				(path "/9d64b1b8-57eb-4218-8a7c-add3e4ef813a"
 					(reference "#PWR032")
 					(unit 1)
 				)
