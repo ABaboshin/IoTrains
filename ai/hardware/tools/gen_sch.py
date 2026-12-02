@@ -68,7 +68,8 @@ class Sheet:
         self.items = []
         self.pwr = 0
 
-    def symbol(self, lib_id, ref, value, x, y, rot=0, fp="", lcsc="", hide_ref=False, ref_at=None, val_at=None):
+    def symbol(self, lib_id, ref, value, x, y, rot=0, fp="", lcsc="", hide_ref=False, ref_at=None, val_at=None,
+               bom=True):
         if lib_id not in self.lib:
             self.lib[lib_id] = symlib.load(lib_id)
         pins = self.lib[lib_id][1]
@@ -76,7 +77,8 @@ class Sheet:
         vx, vy, vj = val_at or (x, y + 2.54, None)
         sym = [
             "symbol", ["lib_id", Q(lib_id)], ["at", num(x), num(y), str(rot)], ["unit", "1"], ["body_style", "1"],
-            ["exclude_from_sim", "no"], ["in_bom", "yes"], ["on_board", "yes"], ["in_pos_files", "yes"],
+            ["exclude_from_sim", "no"], ["in_bom", "yes" if bom else "no"], ["on_board", "yes"],
+            ["in_pos_files", "yes"],
             ["dnp", "no"], ["uuid", uid(self.name, ref)],
             prop("Reference", ref, rx, ry, hide_ref, rj),
             prop("Value", value, vx, vy, hide_ref, vj),
@@ -100,7 +102,7 @@ class Sheet:
         dirs = {OUTWARD[p["angle"]] for p in pins}
         if part["ref"].startswith("#"):
             ref_at = val_at = None
-        elif min(xs) == max(xs) == 0:
+        elif not pins or min(xs) == max(xs) == 0:
             ref_at, val_at = (x + 2.54, y - 1.27, "left"), (x + 2.54, y + 1.27, "left")
         else:
             up = 8.89 if (0, -1) in dirs else 5.08
@@ -108,7 +110,7 @@ class Sheet:
             ref_at = (x + min(xs) + 2.54, y - max(ys) - up, "left")
             val_at = (x + min(xs) + 2.54, y - min(ys) + down, "left")
         self.symbol(part["sym"], part["ref"], part["value"], x, y, 0, part["fp"], part["lcsc"],
-                    part["ref"].startswith("#"), ref_at, val_at)
+                    part["ref"].startswith("#"), ref_at, val_at, part.get("bom", True))
         done = set()
         for pin in pins:
             px, py = x + pin["x"], y - pin["y"]

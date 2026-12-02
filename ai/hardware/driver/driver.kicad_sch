@@ -4708,7 +4708,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "12V"
+		(property "Value" "S2B-ZR"
 			(at 38.1 68.58 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5546,7 +5546,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "MOTOR"
+		(property "Value" "S2B-ZR"
 			(at 172.72 134.62 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6430,7 +6430,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "3V3"
+		(property "Value" "S2B-ZR"
 			(at 327.66 170.18 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6770,7 +6770,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "LINK"
+		(property "Value" "SM10B-SRSS-TB"
 			(at 327.66 78.74 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8934,7 +8934,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "LED"
+		(property "Value" "SM10B-SRSS-TB"
 			(at 327.66 142.24 0)
 			(show_name no)
 			(do_not_autoplace no)

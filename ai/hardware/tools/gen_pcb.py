@@ -111,8 +111,10 @@ def place(name):
         fp.SetPath(pcbnew.KIID_PATH("/" + comp["uuid"]))
         fp.SetSheetname("/")
         fp.SetSheetfile(f"{name}.kicad_sch")
-        fp.SetField("LCSC", comp["fields"].get("LCSC", ""))
-        fp.GetField("LCSC").SetVisible(False)
+        lcsc = comp["fields"].get("LCSC")
+        if lcsc:
+            fp.SetField("LCSC", lcsc)
+            fp.GetField("LCSC").SetVisible(False)
         fp.Reference().SetLayer(pcbnew.F_Fab)
         fp.Reference().SetTextSize(pcbnew.VECTOR2I_MM(0.6, 0.6))
         fp.Reference().SetTextThickness(pcbnew.FromMM(0.1))

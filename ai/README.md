@@ -196,6 +196,8 @@ python ai/hardware/tools/build.py
 
 This rewrites the driver schematic and PCB, re-runs the autorouter and prints the ERC/DRC summary. Manual edits made to the driver board in KiCad are lost, and the autorouted tracks differ on every run.
 
+The driver board's mounting hole (H1) is part of `design.py`, at the position where it was first placed by hand in KiCad, so the build keeps it. If you move the hole in KiCad, update its position in `design.py` as well.
+
 It needs:
 
 - KiCad 10 in `C:\Program Files\KiCad\10.0`

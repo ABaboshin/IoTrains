@@ -2239,7 +2239,7 @@
 				)
 			)
 		)
-		(property "Value" "MOTOR"
+		(property "Value" "S2B-ZR"
 			(at 0.75 1.6 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -3664,7 +3664,7 @@
 				)
 			)
 		)
-		(property "Value" "3V3"
+		(property "Value" "S2B-ZR"
 			(at 0.75 1.6 180)
 			(layer "F.SilkS")
 			(hide yes)
@@ -4433,7 +4433,7 @@
 				)
 			)
 		)
-		(property "Value" "12V"
+		(property "Value" "S2B-ZR"
 			(at 0.75 1.6 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -5058,7 +5058,7 @@
 				)
 			)
 		)
-		(property "Value" "LINK"
+		(property "Value" "SM10B-SRSS-TB"
 			(at 5.839 2.834 180)
 			(layer "F.SilkS")
 			(hide yes)
@@ -5370,7 +5370,7 @@
 				)
 			)
 		)
-		(property "Value" "LED"
+		(property "Value" "SM10B-SRSS-TB"
 			(at 5.839 2.834 0)
 			(layer "F.SilkS")
 			(hide yes)

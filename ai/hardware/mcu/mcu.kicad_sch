@@ -9012,7 +9012,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "RESET"
+		(property "Value" "TS-1088-AR02016"
 			(at 195.58 101.6 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10293,7 +10293,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BOOT"
+		(property "Value" "TS-1088-AR02016"
 			(at 195.58 86.36 0)
 			(show_name no)
 			(do_not_autoplace no)

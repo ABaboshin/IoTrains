@@ -104,7 +104,7 @@
 				)
 			)
 		)
-		(property "Value" "BOOT"
+		(property "Value" "TS-1088-AR02016"
 			(at 0 2.65 270)
 			(layer "F.Fab")
 			(hide yes)
@@ -1752,7 +1752,7 @@
 				)
 			)
 		)
-		(property "Value" "RESET"
+		(property "Value" "TS-1088-AR02016"
 			(at 0 2.65 270)
 			(layer "F.Fab")
 			(hide yes)
