@@ -1,5 +1,6 @@
 #ifndef TLC_CONFIG_H
 #define TLC_CONFIG_H
+#include <old.h>
 
 // --- Wiring on ESP32-S3-MINI-1 ---------------------------------------------
 //
@@ -18,19 +19,19 @@
 // ---------------------------------------------------------------------------
 
 // SPI pins
-#define HSPI_SCLK 14    // -> TLC pin 5  (SCLK)
-#define HSPI_MOSI 13    // -> TLC pin 6  (SIN)
-#define HSPI_CS   15    // -> TLC pin 4  (XLAT)
+#define HSPI_SCLK iotrains_config::old_board::ledc::tlc5940_sclk_gpio
+#define HSPI_MOSI iotrains_config::old_board::ledc::tlc5940_sin_gpio
+#define HSPI_CS   iotrains_config::old_board::ledc::tlc5940_xlat_gpio
 #define HSPI_MISO -1    // unused: TLC5940 chain is write-only
 
 // Greyscale clock (PWM via LEDC)
-#define GSCLK_PIN              11
+#define GSCLK_PIN              iotrains_config::old_board::ledc::tlc5940_gsclk_gpio
 #define GSCLK_FREQ             10000000   // 10 MHz
-#define GSCLK_TIMER            0
+#define GSCLK_TIMER            iotrains_config::old_board::ledc::tlc5940_gsclk_channel
 #define GSCLK_TIMER_RESULUTION 1
 
 // BLANK pin (toggled in the timer ISR)
-#define BLANK_PIN        12
+#define BLANK_PIN        iotrains_config::old_board::ledc::tlc5940_blank_gpio
 #define BLANK_FREQ       2441
 #define BLANK_HIGH       1
 #define BLANK_RESULUTION 15

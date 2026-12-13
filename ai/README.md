@@ -98,7 +98,7 @@ The MCU schematic still labels pins 3-8 with the old TLC5940 names (GSCLK, BLANK
 - All outputs are off after power-up or reset. The firmware must clear the OSC bit in MODE1 before the outputs work.
 - The reset pin is pulled high, so IO11 can be left unused.
 - The chip turns the voltage the LEDs do not use into heat: with all 8 channels on at 12.5 mA, 3 V LEDs and 10 V on the anodes that is about 0.7 W. Lower the current or put two LEDs in series per channel if it runs hot.
-- The firmware's TLC5940 code does not work with this chip.
+- The TLC5940 code does not work with this chip; the [AI train example](../firmware/train_ai/) controls it over I2C.
 
 ### Audio
 
@@ -113,7 +113,7 @@ The MCU schematic still labels pins 3-8 with the old TLC5940 names (GSCLK, BLANK
 - Gain is fixed at 9 dB.
 - The amplifier runs from 3.3 V. Expect roughly 0.6 W into 8 ohm; this is extrapolated from the datasheet's 0.77 W at 3.7 V.
 - Use a 4-8 ohm speaker. The output is bridge-tied, so neither speaker wire may be connected to GND.
-- The existing firmware does not drive these pins yet (the I2S code in `MP3Player.cpp` is commented out).
+- The [AI train example](../firmware/train_ai/) plays a built-in tone over I2S; the MP3 player remains disabled.
 
 ### ESP32
 
