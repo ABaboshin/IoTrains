@@ -3,6 +3,8 @@ const { spawn } = require("node:child_process");
 const net = require("node:net");
 const path = require("node:path");
 const { once } = require("node:events");
+const fs = require("node:fs");
+const os = require("node:os");
 
 async function main() {
   const listener = net.createServer();
@@ -10,6 +12,7 @@ async function main() {
   await once(listener, "listening");
   const port = listener.address().port;
   await new Promise(resolve => listener.close(resolve));
+  const filesDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "iotrains-files-"));
 
   const child = spawn(process.execPath, [
     "-r", "ts-node/register",
@@ -17,7 +20,8 @@ async function main() {
     path.join(__dirname, "..", "src", "app.ts")
   ], {
     cwd: path.join(__dirname, ".."),
-    env: { ...process.env, HOST: "127.0.0.1", PORT: String(port), MQTT_USERNAME: "", MQTT_PASSWORD: "", COMMAND_TIMEOUT_MS: "100" },
+    env: { ...process.env, HOST: "127.0.0.1", PORT: String(port), MQTT_USERNAME: "", MQTT_PASSWORD: "", COMMAND_TIMEOUT_MS: "100",
+      FILES_DIRECTORY: filesDirectory, PUBLIC_FILE_BASE_URL: "http://192.0.2.1:8080/rail" },
     stdio: ["ignore", "pipe", "pipe"]
   });
   let output = "";
@@ -45,6 +49,46 @@ async function main() {
     assert.equal(devices[0].state.speed, 50);
     assert.equal(devices[0].online, true);
     assert(devices[0].lastSeen > 0);
+    for (const [kind, name, content] of [["audio", "whistle.mp3", "audio data"], ["firmware", "train.bin", "firmware data"]]) {
+      const form = new FormData();
+      form.append("file", new Blob([content]), name);
+      response = await fetch(`${base}/api/v1/files/${kind}`, { method: "POST", headers: { "X-IoTrains-Upload": "1" }, body: form });
+      assert.equal(response.status, 201);
+      const uploaded = await response.json();
+      assert.equal(uploaded.name, name);
+      assert(uploaded.url.startsWith(`http://192.0.2.1:8080/rail/files/${kind}/`));
+      const list = await (await fetch(`${base}/api/v1/files/${kind}`)).json();
+      assert.deepEqual(list, [uploaded]);
+      const filePath = new URL(uploaded.url).pathname.replace(/^\/rail/, "");
+      response = await fetch(`${base}${filePath}`);
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get("content-length"), String(Buffer.byteLength(content)));
+      assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+      assert.equal(await response.text(), content);
+    }
+    const invalid = new FormData();
+    invalid.append("file", new Blob(["data"]), "bad.txt");
+    response = await fetch(`${base}/api/v1/files/audio`, { method: "POST", headers: { "X-IoTrains-Upload": "1" }, body: invalid });
+    assert.equal(response.status, 400);
+    response = await fetch(`${base}/api/v1/files/audio`, { method: "POST", body: new FormData() });
+    assert.equal(response.status, 403);
+    assert.equal((await fetch(`${base}/api/v1/files/unknown`)).status, 404);
+    assert.equal((await fetch(`${base}/files/audio/.env`)).status, 404);
+    const maxSize = 32 * 1024 * 1024;
+    const atLimit = new FormData();
+    atLimit.append("file", new Blob([Buffer.alloc(maxSize)]), "limit.mp3");
+    response = await fetch(`${base}/api/v1/files/audio`, { method: "POST", headers: { "X-IoTrains-Upload": "1" }, body: atLimit });
+    assert.equal(response.status, 201);
+    const limitFile = await response.json();
+    const limitPath = new URL(limitFile.url).pathname.replace(/^\/rail/, "");
+    response = await fetch(`${base}${limitPath}`, { method: "HEAD" });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-length"), String(maxSize));
+    const tooLarge = new FormData();
+    tooLarge.append("file", new Blob([Buffer.alloc(maxSize + 1)]), "too-large.mp3");
+    response = await fetch(`${base}/api/v1/files/audio`, { method: "POST", headers: { "X-IoTrains-Upload": "1" }, body: tooLarge });
+    assert.equal(response.status, 413);
+    assert.equal(fs.readdirSync(path.join(filesDirectory, ".uploads")).length, 0);
     const send = (device, body) => fetch(`${base}/api/v1/device/${device}`, {
       method: "PUT", headers: { "Content-Type": "application/json", Origin: "https://untrusted.example" },
       body: JSON.stringify(body)
@@ -67,7 +111,11 @@ async function main() {
     assert.equal(response.status, 503);
     assert.equal((await send("train", { discriminator: "Command", function: "on" })).status, 409);
   } finally {
-    child.kill();
+    if (child.exitCode === null) {
+      child.kill();
+      await once(child, "exit");
+    }
+    fs.rmSync(filesDirectory, { recursive: true, force: true });
   }
 }
 

@@ -24,10 +24,14 @@ export const TrainControl: FunctionComponent<DeviceInfo> = (train: DeviceInfo) =
     }
 
   return (<Box>
-    <Slider value={value} aria-label="Speed" valueLabelDisplay="on" min={-100} max={100}
+    <div className="speed-readout"><span className="speed-value">{Math.abs(value)}<small>%</small></span><span className="speed-direction">{value === 0 ? 'Stopped' : value > 0 ? 'Forward' : 'Reverse'}</span></div>
+    <div className="slider-wrap"><Slider value={value} aria-label="Speed" valueLabelDisplay="auto" min={-100} max={100}
+      track={false} marks={[{ value: 0 }]}
+      getAriaValueText={speed => `${Math.abs(speed)} percent ${speed === 0 ? 'stopped' : speed > 0 ? 'forward' : 'reverse'}`}
       onChange={(_, v) => { if (typeof v === 'number') setValue(v); }}
-      onChangeCommitted={(_, v) => SendCommand(v)} />
-    <Button variant="contained" onClick={() => { setValue(0); SendCommand(0); }}>Stop</Button>
-    {message && <Box role="status">{message}</Box>}
+      onChangeCommitted={(_, v) => SendCommand(v)} /></div>
+    <div className="slider-labels"><span>Reverse</span><span>Stop</span><span>Forward</span></div>
+    <Button color="error" variant="outlined" onClick={() => { setValue(0); SendCommand(0); }}>Stop train</Button>
+    {message && <Box className="feedback" role="status">{message}</Box>}
   </Box>);
   };

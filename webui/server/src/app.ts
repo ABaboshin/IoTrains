@@ -3,6 +3,7 @@ import express, { NextFunction, Request, RequestHandler, Response } from "expres
 import { Command, Convert, ControlUnit, State, DeviceInfo, Device, Event, CapabilityType, Function as Operation } from "../../common";
 import { connect } from "mqtt";
 import { randomUUID } from "crypto";
+import { registerFileRoutes } from "./files";
 
 const PORT = Number(process.env.PORT ?? 3001);
 const HOST = process.env.HOST || "127.0.0.1";
@@ -124,6 +125,7 @@ client.on("message", (topic, message) => {
 const app = express();
 
 app.use(express.json({ limit: "32kb" }) as RequestHandler);
+registerFileRoutes(app);
 
 app.get("/api/v1/event", (req, res) => {
   res.json(events);

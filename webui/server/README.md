@@ -30,3 +30,27 @@ is **unknown**, not that it failed. `COMMAND_TIMEOUT_MS` controls the timeout
 (default 10000). Device reports refresh last-seen; retained availability and a
 15-second report expiry determine online status. Configure broker ACLs so only
 the corresponding device can publish its availability, reports and acks.
+
+## Hosted sound and firmware files
+
+Set `PUBLIC_FILE_BASE_URL` to an HTTP(S) base URL reachable by the devices,
+for example `http://192.168.1.10:3001`. It may include a reverse-proxy path
+prefix. The address must not contain credentials, a query or a fragment; the
+server does not infer it from browser headers or `localhost`. The UI can still
+send manually entered URLs when it is not configured.
+
+The UI uploads `.mp3` sound and `.bin` firmware files (up to 32 MiB each) to
+`FILES_DIRECTORY`, defaulting to `files` under the server's working directory.
+Files persist there across restarts. In Docker, mount a persistent volume and
+set `FILES_DIRECTORY` to its mount path. The file names are sanitized and
+given unique IDs; uploaded binaries are not validated or signed.
+Uploads use multipart field `file` and require `X-IoTrains-Upload: 1`; this
+header is not a substitute for authentication.
+
+Keep all UI and `/api/v1/files` operations behind the authenticated proxy,
+and allow uploads only to trusted operators. Devices fetch read-only
+`GET /files/audio/...` or `GET /files/firmware/...` without authentication,
+so make only those paths reachable from the trusted device network. The MP3
+firmware requires a configured root CA for HTTPS, and does not support
+redirects or chunked transfer encoding. Ensure any proxy preserves
+`Content-Length` and does not redirect device requests.

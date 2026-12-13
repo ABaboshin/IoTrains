@@ -1,0 +1,129 @@
+import { randomUUID } from "crypto";
+import fs from "fs";
+import path from "path";
+import express, { RequestHandler } from "express";
+import multer from "multer";
+
+type FileKind = "audio" | "firmware";
+const extensions: Record<FileKind, string> = { audio: ".mp3", firmware: ".bin" };
+const maxFileSize = 32 * 1024 * 1024;
+const storedName = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}--[a-z0-9_. -]+$/i;
+
+function isKind(value: string): value is FileKind {
+  return value === "audio" || value === "firmware";
+}
+
+function publicBase(): string | undefined {
+  if (!process.env.PUBLIC_FILE_BASE_URL) return undefined;
+  const parsed = new URL(process.env.PUBLIC_FILE_BASE_URL);
+  if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) {
+    throw new Error("PUBLIC_FILE_BASE_URL must be an HTTP(S) URL without credentials, query, or fragment");
+  }
+  return parsed.href.replace(/\/+$/, "");
+}
+
+export function registerFileRoutes(app: express.Express): void {
+  const base = publicBase();
+  const directory = path.resolve(process.env.FILES_DIRECTORY || path.join(process.cwd(), "files"));
+  const temporary = path.join(directory, ".uploads");
+  fs.mkdirSync(temporary, { recursive: true });
+  for (const kind of Object.keys(extensions)) fs.mkdirSync(path.join(directory, kind), { recursive: true });
+  const upload = multer({
+    dest: temporary,
+    limits: { fileSize: maxFileSize, files: 1, fields: 0 },
+    fileFilter: (req, file, callback) => {
+      if (!isKind(req.params.kind) || path.extname(file.originalname).toLowerCase() !== extensions[req.params.kind]) {
+        callback(new Error("Unsupported file extension"));
+        return;
+      }
+      callback(null, true);
+    }
+  });
+
+  const checkKind: RequestHandler = (req, res, next) => {
+    if (!isKind(req.params.kind)) { res.status(404).json({ error: "Unknown file category" }); return; }
+    next();
+  };
+  const requireBase: RequestHandler = (_req, res, next) => {
+    if (!base) { res.status(503).json({ error: "Configure PUBLIC_FILE_BASE_URL to use hosted files" }); return; }
+    next();
+  };
+  function fileInfo(kind: FileKind, filename: string) {
+    return {
+      name: filename.slice(38),
+      url: `${base}/files/${kind}/${encodeURIComponent(filename)}`
+    };
+  }
+  function validName(kind: FileKind, filename: string): boolean {
+    return storedName.test(filename) && path.extname(filename).toLowerCase() === extensions[kind];
+  }
+
+  app.get("/api/v1/files/:kind", checkKind, requireBase, async (req, res) => {
+    const kind = req.params.kind as FileKind;
+    try {
+      const entries = await fs.promises.readdir(path.join(directory, kind), { withFileTypes: true });
+      const files = entries.filter(entry => entry.isFile() && validName(kind, entry.name))
+        .map(entry => fileInfo(kind, entry.name))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      res.json(files);
+    } catch (error) {
+      console.error("Could not list hosted files", error);
+      res.status(500).json({ error: "Could not list hosted files" });
+    }
+  });
+
+  app.post("/api/v1/files/:kind", checkKind, requireBase, (req, res) => {
+    if (req.get("X-IoTrains-Upload") !== "1") {
+      res.status(403).json({ error: "Upload request header is required" });
+      return;
+    }
+    upload.single("file")(req, res, async error => {
+      if (error) {
+        if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE")
+          res.status(413).json({ error: "File exceeds the 32 MiB limit" });
+        else if (error instanceof multer.MulterError || error.message === "Unsupported file extension")
+          res.status(400).json({ error: error.message });
+        else {
+          console.error("File upload failed", error);
+          res.status(500).json({ error: "File upload failed" });
+        }
+        return;
+      }
+      if (!req.file) { res.status(400).json({ error: "Select a file to upload" }); return; }
+      const kind = req.params.kind as FileKind;
+      const original = path.basename(req.file.originalname).replace(/[^a-z0-9_. -]/gi, "_");
+      const name = original.slice(0, 100 - extensions[kind].length).replace(/\.[^.]*$/, "") + extensions[kind];
+      const filename = `${randomUUID()}--${name}`;
+      try {
+        await fs.promises.rename(req.file.path, path.join(directory, kind, filename));
+        res.status(201).json(fileInfo(kind, filename));
+      } catch (error) {
+        console.error("Could not store uploaded file", error);
+        await fs.promises.unlink(req.file.path).catch(cleanupError => console.error("Could not remove temporary upload", cleanupError));
+        res.status(500).json({ error: "Could not store uploaded file" });
+      }
+    });
+  });
+
+  app.get("/files/:kind/:filename", checkKind, async (req, res) => {
+    const kind = req.params.kind as FileKind;
+    if (!validName(kind, req.params.filename)) { res.sendStatus(404); return; }
+    const filename = path.join(directory, kind, req.params.filename);
+    try {
+      const stat = await fs.promises.lstat(filename);
+      if (!stat.isFile()) { res.sendStatus(404); return; }
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.type(extensions[kind]);
+      res.sendFile(filename, error => {
+        if (error) {
+          console.error("Could not serve hosted file", error);
+          if (!res.headersSent) res.sendStatus(500);
+        }
+      });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") { res.sendStatus(404); return; }
+      console.error("Could not inspect hosted file", error);
+      res.sendStatus(500);
+    }
+  });
+}

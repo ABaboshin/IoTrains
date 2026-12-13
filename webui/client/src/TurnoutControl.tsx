@@ -7,8 +7,8 @@ export const TurnoutControl: FunctionComponent<DeviceInfo> = (mp3: DeviceInfo) =
   {
     const { send, message } = useCommand(mp3.device.id);
 
-  return (<Box>
-    <Button variant="contained" onClick={() => send({
+  return (<Box className="control-row">
+    <Button variant="outlined" onClick={() => send({
       function: Function.TurnoutPos1,
       discriminator: "Command"
     })}>Turn left</Button>
@@ -16,6 +16,6 @@ export const TurnoutControl: FunctionComponent<DeviceInfo> = (mp3: DeviceInfo) =
       function: Function.TurnoutPos2,
       discriminator: "Command"
     })}>Turn right</Button>
-    {message && <Box role="status">{message}</Box>}
+    {message && <Box className="feedback" role="status">{message}</Box>}
   </Box>);
   };
