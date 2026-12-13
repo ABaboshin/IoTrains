@@ -6,6 +6,12 @@ HTTPS. Do not expose the server's port directly to untrusted networks. Only
 override `HOST` when network isolation ensures that clients cannot bypass the
 proxy. Other local processes can reach a loopback listener.
 
+For Docker, build from `webui` with `docker build -t iotrains-webui .`. Supply
+configuration as container environment variables (or Docker's `--env-file`);
+the image does not load the server's local `.env` file. To publish the port,
+set `HOST=0.0.0.0` and restrict access to an authenticated reverse proxy, for
+example by publishing only to the host loopback interface.
+
 Set `MQTT_URL`, `MQTT_USERNAME` and `MQTT_PASSWORD` for the broker. Both
 credential variables must be supplied together. If neither is set, the server
 connects anonymously; the broker must still enforce appropriate access controls.
