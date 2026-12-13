@@ -4,10 +4,11 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "start-dev": "nodemon src/app.ts",
-    "debug": "nodemon --inspect src/app.ts",
+    "start-dev": "nodemon --env-file .env src/app.ts",
+    "debug": "nodemon --env-file .env --inspect src/app.ts",
     "build": "webpack",
-    "start": "node dist/index.js"
+    "start": "node --env-file .env dist/index.js",
+    "test": "node test/http-boundary.cjs"
   },
   "keywords": [],
   "author": "",

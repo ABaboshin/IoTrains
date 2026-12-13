@@ -1,0 +1,26 @@
+# Web server deployment
+
+The server listens on `127.0.0.1:3001` by default. Put it behind a reverse
+proxy that authenticates and authorizes every API and web request, and serves
+HTTPS. Do not expose the server's port directly to untrusted networks. Only
+override `HOST` when network isolation ensures that clients cannot bypass the
+proxy. Other local processes can reach a loopback listener.
+
+Set `MQTT_URL`, `MQTT_USERNAME` and `MQTT_PASSWORD` for the broker. Both
+credential variables must be supplied together. If neither is set, the server
+connects anonymously; the broker must still enforce appropriate access controls.
+Configure broker ACLs by device identity: each control unit may publish only
+its own `availability/<control-id>` and `report/<control-id>`, plus
+`state/<device-id>`, `event/<device-id>` and `ack/<device-id>` for its devices.
+It should subscribe only to its own device command topics. The server needs
+access to those topics and permission to publish commands. IDs must be 1-128
+bytes and cannot contain `/`, `+` or `#`. These scoped topics replace the
+previous shared report, state, event and acknowledgement topics.
+
+`PUT /api/v1/device/:id` waits for a matching device acknowledgement. It returns
+200 for execution, 422 for a device rejection, 409 for an offline device, 503
+for an MQTT failure, and 504 on timeout. A timeout or disconnect means execution
+is **unknown**, not that it failed. `COMMAND_TIMEOUT_MS` controls the timeout
+(default 10000). Device reports refresh last-seen; retained availability and a
+15-second report expiry determine online status. Configure broker ACLs so only
+the corresponding device can publish its availability, reports and acks.

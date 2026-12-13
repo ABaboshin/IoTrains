@@ -9,35 +9,11 @@ export interface Device {
     [property: string]: any;
 }
 export interface Capability {
+    id: string;
+    operations: Function[];
+    parameters: Parameters;
     type: CapabilityType;
     value: string;
-    [property: string]: any;
-}
-export declare enum CapabilityType {
-    Detector = "detector",
-    Light = "light",
-    Ota = "ota",
-    PlayID = "play_id",
-    PlayURL = "play_url",
-    Player = "player",
-    StopPlay = "stop_play",
-    Train = "train",
-    Turnout = "turnout"
-}
-export interface DeviceInfo {
-    device: Device;
-    state?: State;
-    [property: string]: any;
-}
-export interface State {
-    command?: Command;
-    description?: string;
-    id: string;
-    ok: boolean;
-    [property: string]: any;
-}
-export interface Command {
-    function: Function;
     [property: string]: any;
 }
 export declare enum Function {
@@ -52,6 +28,59 @@ export declare enum Function {
     TurnoutPos1 = "turnout_pos1",
     TurnoutPos2 = "turnout_pos2",
     Update = "update"
+}
+export interface Parameters {
+    soundIds?: string[] | null;
+    speed?: null | Speed;
+    [property: string]: any;
+}
+export interface Speed {
+    maximum: number;
+    minimum: number;
+    [property: string]: any;
+}
+export declare enum CapabilityType {
+    Detector = "detector",
+    Light = "light",
+    Ota = "ota",
+    PlayID = "play_id",
+    PlayURL = "play_url",
+    Player = "player",
+    StopPlay = "stop_play",
+    Switch = "switch",
+    Train = "train",
+    Turnout = "turnout"
+}
+export interface DeviceInfo {
+    device: Device;
+    lastSeen: number;
+    online: boolean;
+    state?: StateObject;
+    [property: string]: any;
+}
+export interface StateObject {
+    command?: null | Command;
+    description?: null | string;
+    id: string;
+    ok: boolean;
+    [property: string]: any;
+}
+export interface Command {
+    function: Function;
+    [property: string]: any;
+}
+export interface State {
+    command?: null | Command;
+    description?: null | string;
+    id: string;
+    ok: boolean;
+    [property: string]: any;
+}
+export interface Acknowledgement {
+    commandId: string;
+    deviceId: string;
+    error?: string;
+    ok: boolean;
 }
 export interface TrainState extends State {
     direction?: Direction;
@@ -97,6 +126,10 @@ export declare class Convert {
     static controlUnitToJson(value: ControlUnit): string;
     static toDeviceInfo(json: string): DeviceInfo;
     static deviceInfoToJson(value: DeviceInfo): string;
+    static toState(json: string): State;
+    static stateToJson(value: State): string;
+    static toAcknowledgement(json: string): Acknowledgement;
+    static acknowledgementToJson(value: Acknowledgement): string;
     static toTrainState(json: string): TrainState;
     static trainStateToJson(value: TrainState): string;
     static toEventType(json: string): EventType;

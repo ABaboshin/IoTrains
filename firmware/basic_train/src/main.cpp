@@ -41,6 +41,7 @@ void setup()
   // digitalWrite(18, 0);
   // delay(300000);
 
+#ifdef IOTRAINS_ENABLE_MOTOR_BENCH_TEST
   MX1508 drv(11, 12, 2, 3);
   for (int j = 0; j < 10000; j++)
   {
@@ -60,6 +61,9 @@ void setup()
     drv.motorBrake();
     delay(3000);
   }
+#else
+  Serial.println("Motor bench test disabled");
+#endif
 
   // light
   // Serial.println("init tlc5940");
@@ -126,5 +130,5 @@ void setup()
 
 void loop()
 {
-  cu.Loop();
+  delay(1000);
 }

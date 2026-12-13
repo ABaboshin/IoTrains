@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include <old.h>
 #include <TrainExample.h>
+#include <Mp3Player.h>
 #include <Tlc5940.h>
 
 namespace pins = iotrains_config::old_board;
@@ -10,22 +11,18 @@ class OldHardware : public TrainHardware
   TrainMotor drive{pins::motor::input_a_gpio, pins::motor::input_b_gpio,
                    pins::motor::input_a_ledc_channel, pins::motor::input_b_ledc_channel};
   Tlc5940 lights;
+  Mp3Player audio{pins::audio::piezo_gpio, -1, -1, -1};
+  const char *root_ca = nullptr;
 
 public:
+  void setAudioRootCa(const char *ca) { root_ca = ca; }
   bool begin() override
   {
     if (!drive.begin()) return false;
     pinMode(pins::ledc::tlc5940_vprg_gpio, OUTPUT);
     digitalWrite(pins::ledc::tlc5940_vprg_gpio, LOW);
     lights.init();
-    if (ledcSetup(pins::audio::piezo_ledc_channel, 2000, 8) == 0)
-    {
-      Serial.println("Piezo PWM setup failed");
-      return false;
-    }
-    ledcAttachPin(pins::audio::piezo_gpio, pins::audio::piezo_ledc_channel);
-    ledcWrite(pins::audio::piezo_ledc_channel, 0);
-    return true;
+    return audio.begin(root_ca);
   }
   void motor(int speed) override { drive.set(speed); }
   bool light(bool forward, bool on) override
@@ -39,13 +36,9 @@ public:
     Serial.println("TLC5940 latch timed out");
     return false;
   }
-  bool sound() override
-  {
-    if (ledcWriteTone(pins::audio::piezo_ledc_channel, 2000) == 0) return false;
-    delay(200);
-    ledcWriteTone(pins::audio::piezo_ledc_channel, 0);
-    return true;
-  }
+  bool sound(const char *function, const char *url, const char *id) override { return audio.submit(function, url, id); }
+  bool soundResult(AudioResult &result) override { return audio.poll(result); }
+  void stopSound() override { audio.stop(); }
 };
 
 #if __has_include("train_network.h")
@@ -64,6 +57,7 @@ void setup()
 #ifdef TRAIN_NETWORK_UNCONFIGURED
   Serial.println("Set up src/train_network.h before connecting to Wi-Fi");
 #endif
+  hardware.setAudioRootCa(network.audio_ca_cert);
   train.begin();
 }
 

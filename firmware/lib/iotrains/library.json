@@ -18,7 +18,8 @@
   "license": "MIT",
   "homepage": "https://github.com/ABaboshin/IoTrains",
   "dependencies": {
-    "johboh/nlohmann-json": "3.11.3",
+    "iotrains-capabilities": "symlink://../lib/capabilities",
+    "nlohmann-json": "https://github.com/Johboh/nlohmann-json.git#3.11.3",
     "miguelbalboa/MFRC522": "1.4.11",
     "contrem/arduino-timer": "3.0.1",
     "knolleary/PubSubClient": "2.8",

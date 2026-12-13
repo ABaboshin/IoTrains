@@ -7,11 +7,9 @@
     },
     "capabilities": {
       "type": "array",
-      "items": [
-        {
-          "$ref": "capability.json"
-        }
-      ]
+      "items": {
+        "$ref": "capability.json"
+      }
     }
   },
   "required": [

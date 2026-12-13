@@ -4,6 +4,8 @@
 Turnout::Turnout(const std::string &id, std::uint8_t pin1, std::uint8_t pin2) : BaseDevice(id), sw1("built-in", pin1), sw2("built-in", pin2)
 {
   railschema::Capability cap;
+  cap.id = "turnout";
+  cap.operations = {railschema::Function::TURNOUT_POS1, railschema::Function::TURNOUT_POS2};
   cap.type = railschema::CapabilityType::TURNOUT;
   cap.value = "";
   capabilities.push_back(cap);
@@ -16,6 +18,7 @@ std::shared_ptr<railschema::State> Turnout::ProcessCommand(std::shared_ptr<rails
 {
   auto state = std::make_shared<railschema::State>();
   state->id = this->id;
+  state->ok = false;
 
   auto turnoutCommand = (railschema::Command *)command.get();
   state->command = *turnoutCommand;
@@ -31,6 +34,9 @@ std::shared_ptr<railschema::State> Turnout::ProcessCommand(std::shared_ptr<rails
     Pos2();
     state->ok = true;
   }
+
+  if (!state->ok)
+    state->description = "Unsupported turnout command";
 
   return state;
 }

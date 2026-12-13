@@ -7,13 +7,16 @@
       "type": "string"
     },
     "command": {
-      "$ref": "command.json"
+      "anyOf": [
+        { "$ref": "command.json" },
+        { "type": "null" }
+      ]
     },
     "ok": {
       "type": "boolean"
     },
     "description": {
-      "type": "string"
+      "type": ["string", "null"]
     }
   },
   "response": true,

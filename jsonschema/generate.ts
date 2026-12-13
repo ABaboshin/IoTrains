@@ -20,6 +20,8 @@ async function quicktypeJSONSchema(targetLanguage: string | TargetLanguage) {
   await schemaInput.addSource({ name: "CapabilityType", schema: await readFromFileOrURL("./capabilitytype.json") });
   await schemaInput.addSource({ name: "ControlUnit", schema: await readFromFileOrURL("./controlunit.json") });
   await schemaInput.addSource({ name: "DeviceInfo", schema: await readFromFileOrURL("./deviceinfo.json") });
+  await schemaInput.addSource({ name: "State", schema: await readFromFileOrURL("./state.json") });
+  await schemaInput.addSource({ name: "Acknowledgement", schema: await readFromFileOrURL("./acknowledgement.json") });
   await schemaInput.addSource({ name: "TrainState", schema: await readFromFileOrURL("./trainstate.json") });
   await schemaInput.addSource({ name: "EventType", schema: await readFromFileOrURL("./eventtype.json") });
   await schemaInput.addSource({ name: "Event", schema: await readFromFileOrURL("./event.json") });
