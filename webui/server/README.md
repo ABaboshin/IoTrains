@@ -1,3 +1,21 @@
+# Development
+
+Use Node.js 24. From `webui`, install dependencies once:
+
+```sh
+npm install
+npm --prefix client install
+npm --prefix server install
+```
+
+Run `npm start` from `webui`, then open http://127.0.0.1:3000. No production
+build is required: the client reloads after edits and the server restarts after
+changes in `server/src` or `server/.env`. Press Ctrl+C to stop both. The client
+proxies API requests to the server at `127.0.0.1:3001`; keep the server's `HOST`
+and `PORT` at these defaults when using this development setup. Configure MQTT
+and hosted files in `server/.env` as described below. Dependency or development
+configuration changes require restarting `npm start`.
+
 # Web server deployment
 
 The server listens on `127.0.0.1:3001` by default. Put it behind a reverse

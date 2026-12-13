@@ -4,8 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "start-dev": "nodemon --env-file .env src/app.ts",
-    "debug": "nodemon --env-file .env --inspect src/app.ts",
+    "start-dev": "nodemon --exec \"node --env-file=.env -r ts-node/register\" src/app.ts",
+    "debug": "nodemon --exec \"node --env-file=.env --inspect -r ts-node/register\" src/app.ts",
     "build": "webpack",
     "start": "node --env-file .env dist/index.js",
     "test": "node test/http-boundary.cjs"
