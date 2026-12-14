@@ -24,7 +24,7 @@ Every connector sits on a short edge, so all cables leave along the length of th
 |---|---|
 | Max 23 x 40 mm, up to 3 boards | 2 boards, each 23 x 40 mm |
 | ESP32, module or bare chip, whichever is cheaper | ESP32-S3-MINI-1-N8 module (see below) |
-| S2B-ZR and SM10B-SRSS-TB connectors | Used everywhere except J3 on the MCU board, which is a 6-pin SM06B-SHLS-TF to fit the edge |
+| S2B-ZR and SM10B-SRSS-TB connectors | Used everywhere except J3 on the MCU board, which is a 4-pin SM04B-SRSS-TB (same JST SH family as SM10B) to fit the edge |
 | Cables must run parallel to the long side | Every connector is on a short edge |
 | 12 V DC input, unknown polarity | ABS210 bridge rectifier on the input |
 | USB pins on an S2B connector | On J3 of the MCU board (IO19/IO20), shared with the speaker |
@@ -41,7 +41,7 @@ Every connector sits on a short edge, so all cables leave along the length of th
 | Connector | Type | Pins |
 |---|---|---|
 | `LINK` (J1) | SM10B | See link pinout below |
-| J3 | SM06B-SHLS-TF | 1 = USB D- (IO19), 2 = USB D+ (IO20), 3 = not connected, 4 = SPK+, 5 = SPK-, 6 = not connected |
+| J3 | SM04B-SRSS-TB (JST SH, 4-pin) | 1 = USB D- (IO19), 2 = USB D+ (IO20), 3 = SPK+, 4 = SPK- |
 
 The MCU board has no power connector of its own. It gets 3.3 V over `LINK` pin 2.
 
@@ -137,7 +137,7 @@ Every part carries an `LCSC` field in the schematic and on the PCB footprint.
 | C2, C5 | 100 nF | 0402 | C1525 |
 | C3 | 1 uF | 0402 | C52923 |
 | J1 | SM10B-SRSS-TB | | C160409 |
-| J3 | SM06B-SHLS-TF | | C265110 |
+| J3 | SM04B-SRSS-TB | | C160404 |
 
 ### Driver board
 
@@ -162,26 +162,26 @@ Every part carries an `LCSC` field in the schematic and on the PCB footprint.
 
 ## Verification
 
-Checked with `kicad-cli` (KiCad 10.0.1) on 2026-11-28:
+Checked with `kicad-cli` (KiCad 10.0.1) on 2026-12-14:
 
 | Board | ERC | DRC | Unconnected | Schematic parity |
 |---|---|---|---|---|
-| MCU | 1 error, 1 warning | 1 warning | 0 | 31 warnings |
-| Driver | 0 | 8 warnings | 0 | OK |
+| MCU | 1 warning | 1 warning | 0 | 29 warnings |
+| Driver | 0 | 9 warnings | 0 | 13 warnings |
 
-- The MCU ERC error is J3 pin 3, which is unconnected without a no-connect mark. The warning is a pin-type mismatch on the exposed pad of the stock MAX98357A symbol.
-- The MCU parity warnings are all the same: pads of unconnected pins carry `unconnected-...` net names that `kicad-cli` does not find in the schematic. They appeared with the manual edits; the cause has not been investigated.
-- All DRC warnings are silkscreen overlaps.
+- The MCU ERC warning is a pin-type mismatch on the exposed pad of the stock MAX98357A symbol.
+- The parity warnings are all the same: pads of unconnected pins carry `unconnected-...` net names that `kicad-cli` does not find in the schematic. They appeared with the manual edits; the cause has not been investigated.
+- All DRC warnings are silkscreen overlaps, except one on the driver board: the bottom-side `DRV` label is clipped by mounting hole H1.
 - IC pinouts were checked against the datasheets for the BDR6133, TPS629210, TLC59116 and MAX98357A.
 - Design rules: 0.2 mm tracks (0.3-0.6 mm for power, motor and speaker), 0.15 mm clearance, 0.6 / 0.3 mm vias, 0.3 mm copper-to-edge.
 
 ## Before ordering
 
-- **Stock:** on 2026-11-28 JLCPCB showed 2,492 of the TLC59116IPWR and 39,189 of the SM06B-SHLS-TF.
+- **Stock:** JLCPCB showed 2,492 of the TLC59116IPWR on 2026-11-28 and 96,738 of the SM04B-SRSS-TB on 2026-12-14.
 - **ESP32 module:** JLCPCB lists it as "Standard PCBA only", not Economic.
-- **Production files:** the `jlcpcb` folders of both boards were generated before the TLC59116 and J3 changes. Regenerate them with the Fabrication Toolkit plugin.
-- **MCU silkscreen:** the bottom-side `D+` and `D-` labels are the wrong way round for J3 (pin 1 is D-). They date from the earlier 2-pin USB connector.
-- **Connector spacing:** on the driver board the bottom-edge connectors are about 0.25 mm apart and from the board edge. On the MCU board J3's mounting pad is 0.3 mm from the board edge. Check this against real parts before ordering in quantity.
+- **Production files:** the MCU board's `jlcpcb` folder was generated before J3 became a 4-pin SM04B-SRSS-TB. Regenerate it with the Fabrication Toolkit plugin.
+- **MCU silkscreen:** the bottom-side `D+` and `D-` labels do not match J3: `D+` sits to the left of pin 1, but D+ is pin 2, to the right of D-. They date from the earlier 2-pin USB connector.
+- **Connector spacing:** on the driver board the bottom-edge connectors are about 0.25 mm apart and from the board edge. Check this against real parts before ordering in quantity.
 - **Review:** look over the autorouted tracks, especially the motor and power paths.
 
 ## Regenerating the driver board
