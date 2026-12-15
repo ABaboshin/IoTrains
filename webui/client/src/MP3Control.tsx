@@ -1,56 +1,45 @@
-import { Box, Button, Input } from '@mui/material';
-import { Function, DeviceInfo, Mp3Command, CapabilityType } from 'common';
-import { FunctionComponent } from 'react';
+import { Box, Button } from '@mui/material';
+import { Function, DeviceInfo, CapabilityType } from 'common';
+import { FunctionComponent, useState } from 'react';
+import { useCommand } from './useCommand';
+import { HostedFilePicker } from './HostedFilePicker';
 
 export const MP3Control: FunctionComponent<DeviceInfo> = (mp3: DeviceInfo) =>
   {
-    let url = "";
+    const [url, setUrl] = useState('');
+    const { send, message } = useCommand(mp3.device.id);
 
-    async function SendCommand(id: string, command: Mp3Command )
+  return (<Box className="control-stack">
     {
-      fetch(`/api/v1/device/${id}`, {
-        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-        method: "PUT",
-        body: JSON.stringify(command)
-      })
-    }
-
-    function ChangeUrl(e: any) {
-      url = e.target.value;
-    }
-
-  return (<Box>
-    {
-      mp3.device.capabilities.map((x, i, ar) => x.type).includes(CapabilityType.PlayURL) &&
-      <Box>
-        <form>
-            <Input placeholder='url' onChange={(e) => ChangeUrl(e)} />
-            <Button variant="contained" onClick={() => SendCommand(mp3.device.id, {
+      mp3.device.capabilities.some(x => x.type === CapabilityType.Player && x.operations.includes(Function.PlayURL)) &&
+      <Box className="control-stack">
+            <HostedFilePicker kind="audio" value={url} onChange={setUrl} />
+            <div><Button variant="contained" onClick={() => send({
               function: Function.PlayURL,
               discriminator: "Mp3Command",
               url
-            })}>Play url</Button>
-        </form>
+            })}>Play URL</Button></div>
       </Box>
     }
 
     {
-      mp3.device.capabilities.map((x, i, ar) => x.type).includes(CapabilityType.PlayID) &&
-      mp3.device.capabilities.filter(x => x.type === CapabilityType.PlayID).map((x, i, ar) => x.value).map(x =>
-        <Button variant="contained" onClick={() => SendCommand(mp3.device.id, {
+      <Box className="control-row">{mp3.device.capabilities.filter(x => x.type === CapabilityType.Player && x.operations.includes(Function.PlayID))
+      .flatMap(x => x.parameters.soundIds || []).map(x =>
+        <Button key={x} variant="outlined" onClick={() => send({
           function: Function.PlayID,
           discriminator: "Mp3Command",
           url: x
         })}>Play built-in {x}</Button>
-        )
+        )}</Box>
     }
 
-    <Box>
-      <Button variant="contained" onClick={() => SendCommand(mp3.device.id, {
+    {mp3.device.capabilities.some(x => x.type === CapabilityType.Player && x.operations.includes(Function.StopPlay)) && <Box>
+      <Button variant="outlined" onClick={() => send({
         function: Function.StopPlay,
         url: "",
         discriminator: "Mp3Command"
       })}>Stop sound</Button>
-    </Box>
+    </Box>}
+    {message && <Box className="feedback" role="status">{message}</Box>}
   </Box>);
   };

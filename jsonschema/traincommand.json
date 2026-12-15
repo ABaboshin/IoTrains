@@ -5,7 +5,9 @@
   "name": "TrainCommand",
   "properties": {
     "speed": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
     }
   },
   "required": [

@@ -18,6 +18,8 @@ static char ota_write_data[BUFFSIZE + 1] = {0};
 OTA::OTA(const std::string &id) : BaseDevice(id)
 {
   railschema::Capability otaCapability;
+  otaCapability.id = "ota";
+  otaCapability.operations = {railschema::Function::UPDATE};
   otaCapability.type = railschema::CapabilityType::OTA;
   capabilities.push_back(otaCapability);
 }
@@ -236,13 +238,11 @@ std::shared_ptr<railschema::State> OTA::ProcessCommand(std::shared_ptr<railschem
     // delay(100000);
     return state;
   }
-  Serial.printf("Prepare to restart system!");
-  Serial.println("");
-  esp_restart();
+  http_cleanup(client);
+  state->ok = true;
+  return state;
+#else
+  state->description = "OTA is not supported on this device";
   return state;
 #endif
-
-  state->ok = true;
-
-  return state;
 }

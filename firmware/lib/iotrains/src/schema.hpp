@@ -8,6 +8,8 @@
 //     CapabilityType data = nlohmann::json::parse(jsonString);
 //     ControlUnit data = nlohmann::json::parse(jsonString);
 //     DeviceInfo data = nlohmann::json::parse(jsonString);
+//     State data = nlohmann::json::parse(jsonString);
+//     Acknowledgement data = nlohmann::json::parse(jsonString);
 //     TrainState data = nlohmann::json::parse(jsonString);
 //     EventType data = nlohmann::json::parse(jsonString);
 //     Event data = nlohmann::json::parse(jsonString);
@@ -94,7 +96,29 @@ namespace railschema {
     }
     #endif
 
-    enum class CapabilityType : int { DETECTOR, LIGHT, OTA, PLAYER, PLAY_ID, PLAY_URL, STOP_PLAY, TRAIN, TURNOUT };
+    enum class Function : int { BREAK, MOVE_BACKWARD, MOVE_FORWARD, OFF, ON, PLAY_ID, PLAY_URL, STOP_PLAY, TURNOUT_POS1, TURNOUT_POS2, UPDATE };
+
+    class Speed {
+        public:
+        std::string discriminator;
+        Speed()= default;
+        virtual ~Speed() = default;
+
+        int64_t maximum;
+        int64_t minimum;
+    };
+
+    class Parameters {
+        public:
+        std::string discriminator;
+        Parameters()= default;
+        virtual ~Parameters() = default;
+
+        std::optional<std::vector<std::string>> sound_ids;
+        std::optional<Speed> speed;
+    };
+
+    enum class CapabilityType : int { DETECTOR, LIGHT, OTA, PLAYER, PLAY_ID, PLAY_URL, STOP_PLAY, SWITCH, TRAIN, TURNOUT };
 
     class Capability {
         public:
@@ -102,6 +126,9 @@ namespace railschema {
         Capability()= default;
         virtual ~Capability() = default;
 
+        std::string id;
+        std::vector<Function> operations;
+        Parameters parameters;
         CapabilityType type;
         std::string value;
     };
@@ -126,8 +153,6 @@ namespace railschema {
         std::string id;
     };
 
-    enum class Function : int { BREAK, MOVE_BACKWARD, MOVE_FORWARD, OFF, ON, PLAY_ID, PLAY_URL, STOP_PLAY, TURNOUT_POS1, TURNOUT_POS2, UPDATE };
-
     class Command {
         public:
         std::string discriminator;
@@ -137,11 +162,11 @@ namespace railschema {
         Function function;
     };
 
-    class State {
+    class StateClass {
         public:
         std::string discriminator;
-        State() { discriminator =  "State"; }
-        virtual ~State() = default;
+        StateClass() { discriminator =  "State"; }
+        virtual ~StateClass() = default;
 
         std::optional<Command> command;
         std::optional<std::string> description;
@@ -156,14 +181,39 @@ namespace railschema {
         virtual ~DeviceInfo() = default;
 
         Device device;
-        std::optional<State> state;
+        int64_t last_seen;
+        bool online;
+        std::optional<StateClass> state;
+    };
+
+    class State {
+        public:
+        std::string discriminator;
+        State() { discriminator =  "State"; }
+        virtual ~State() = default;
+
+        std::optional<Command> command;
+        std::optional<std::string> description;
+        std::string id;
+        bool ok;
+    };
+
+    class Acknowledgement {
+        public:
+        std::string discriminator;
+        Acknowledgement()= default;
+        virtual ~Acknowledgement() = default;
+
+        std::string command_id;
+        std::string device_id;
+        std::optional<std::string> error;
+        bool ok;
     };
 
     enum class Direction : int { BACKWARD, FORWARD, STOP };
 
     class TrainState : public State {
         public:
-        std::string discriminator;
         TrainState() { discriminator =  "TrainState"; }
         virtual ~TrainState() = default;
 
@@ -186,7 +236,6 @@ namespace railschema {
 
     class TrainCommand : public Command {
         public:
-        std::string discriminator;
         TrainCommand() { discriminator =  "TrainCommand"; }
         virtual ~TrainCommand() = default;
 
@@ -195,7 +244,6 @@ namespace railschema {
 
     class Mp3Command : public Command {
         public:
-        std::string discriminator;
         Mp3Command() { discriminator =  "Mp3Command"; }
         virtual ~Mp3Command() = default;
 
@@ -204,7 +252,6 @@ namespace railschema {
 
     class LightCommand : public Command {
         public:
-        std::string discriminator;
         LightCommand() { discriminator =  "LightCommand"; }
         virtual ~LightCommand() = default;
 
@@ -213,7 +260,6 @@ namespace railschema {
 
     class OtaCommand : public Command {
         public:
-        std::string discriminator;
         OtaCommand() { discriminator =  "OtaCommand"; }
         virtual ~OtaCommand() = default;
 
@@ -222,6 +268,12 @@ namespace railschema {
 }
 
 namespace railschema {
+    void from_json(const json & j, Speed * x);
+    void to_json(json & j, const Speed * x);
+
+    void from_json(const json & j, Parameters * x);
+    void to_json(json & j, const Parameters * x);
+
     void from_json(const json & j, Capability * x);
     void to_json(json & j, const Capability * x);
 
@@ -234,11 +286,17 @@ namespace railschema {
     void from_json(const json & j, Command * x);
     void to_json(json & j, const Command * x);
 
-    void from_json(const json & j, State * x);
-    void to_json(json & j, const State * x);
+    void from_json(const json & j, StateClass * x);
+    void to_json(json & j, const StateClass * x);
 
     void from_json(const json & j, DeviceInfo * x);
     void to_json(json & j, const DeviceInfo * x);
+
+    void from_json(const json & j, State * x);
+    void to_json(json & j, const State * x);
+
+    void from_json(const json & j, Acknowledgement * x);
+    void to_json(json & j, const Acknowledgement * x);
 
     void from_json(const json & j, TrainState * x);
     void to_json(json & j, const TrainState * x);
@@ -258,11 +316,11 @@ namespace railschema {
     void from_json(const json & j, OtaCommand * x);
     void to_json(json & j, const OtaCommand * x);
 
-    void from_json(const json & j, CapabilityType & x);
-    void to_json(json & j, const CapabilityType & x);
-
     void from_json(const json & j, Function & x);
     void to_json(json & j, const Function & x);
+
+    void from_json(const json & j, CapabilityType & x);
+    void to_json(json & j, const CapabilityType & x);
 
     void from_json(const json & j, Direction & x);
     void to_json(json & j, const Direction & x);
@@ -270,13 +328,41 @@ namespace railschema {
     void from_json(const json & j, EventType & x);
     void to_json(json & j, const EventType & x);
 
+    inline void from_json(const json & j, Speed& x) {
+        x.maximum = j.at("maximum").get<int64_t>();
+        x.minimum = j.at("minimum").get<int64_t>();
+    }
+
+    inline void to_json(json & j, const Speed & x) {
+        j = json::object();
+        j["maximum"] = x.maximum;
+        j["minimum"] = x.minimum;
+    }
+
+    inline void from_json(const json & j, Parameters& x) {
+        x.sound_ids = get_stack_optional<std::vector<std::string>>(j, "soundIds");
+        x.speed = get_stack_optional<Speed>(j, "speed");
+    }
+
+    inline void to_json(json & j, const Parameters & x) {
+        j = json::object();
+        j["soundIds"] = x.sound_ids;
+        j["speed"] = x.speed;
+    }
+
     inline void from_json(const json & j, Capability& x) {
+        x.id = j.at("id").get<std::string>();
+        x.operations = j.at("operations").get<std::vector<Function>>();
+        x.parameters = j.at("parameters").get<Parameters>();
         x.type = j.at("type").get<CapabilityType>();
         x.value = j.at("value").get<std::string>();
     }
 
     inline void to_json(json & j, const Capability & x) {
         j = json::object();
+        j["id"] = x.id;
+        j["operations"] = x.operations;
+        j["parameters"] = x.parameters;
         j["type"] = x.type;
         j["value"] = x.value;
     }
@@ -312,6 +398,36 @@ namespace railschema {
         j["function"] = x.function;
     }
 
+    inline void from_json(const json & j, StateClass& x) {
+        x.command = get_stack_optional<Command>(j, "command");
+        x.description = get_stack_optional<std::string>(j, "description");
+        x.id = j.at("id").get<std::string>();
+        x.ok = j.at("ok").get<bool>();
+    }
+
+    inline void to_json(json & j, const StateClass & x) {
+        j = json::object();
+        j["command"] = x.command;
+        j["description"] = x.description;
+        j["id"] = x.id;
+        j["ok"] = x.ok;
+    }
+
+    inline void from_json(const json & j, DeviceInfo& x) {
+        x.device = j.at("device").get<Device>();
+        x.last_seen = j.at("lastSeen").get<int64_t>();
+        x.online = j.at("online").get<bool>();
+        x.state = get_stack_optional<StateClass>(j, "state");
+    }
+
+    inline void to_json(json & j, const DeviceInfo & x) {
+        j = json::object();
+        j["device"] = x.device;
+        j["lastSeen"] = x.last_seen;
+        j["online"] = x.online;
+        j["state"] = x.state;
+    }
+
     inline void from_json(const json & j, State& x) {
         x.command = get_stack_optional<Command>(j, "command");
         x.description = get_stack_optional<std::string>(j, "description");
@@ -327,15 +443,19 @@ namespace railschema {
         j["ok"] = x.ok;
     }
 
-    inline void from_json(const json & j, DeviceInfo& x) {
-        x.device = j.at("device").get<Device>();
-        x.state = get_stack_optional<State>(j, "state");
+    inline void from_json(const json & j, Acknowledgement& x) {
+        x.command_id = j.at("commandId").get<std::string>();
+        x.device_id = j.at("deviceId").get<std::string>();
+        x.error = get_stack_optional<std::string>(j, "error");
+        x.ok = j.at("ok").get<bool>();
     }
 
-    inline void to_json(json & j, const DeviceInfo & x) {
+    inline void to_json(json & j, const Acknowledgement & x) {
         j = json::object();
-        j["device"] = x.device;
-        j["state"] = x.state;
+        j["commandId"] = x.command_id;
+        j["deviceId"] = x.device_id;
+        j["error"] = x.error;
+        j["ok"] = x.ok;
     }
 
     inline void from_json(const json & j, TrainState& x) {
@@ -423,34 +543,6 @@ namespace railschema {
         j["url"] = x.url;
     }
 
-    inline void from_json(const json & j, CapabilityType & x) {
-        if (j == "detector") x = CapabilityType::DETECTOR;
-        else if (j == "light") x = CapabilityType::LIGHT;
-        else if (j == "ota") x = CapabilityType::OTA;
-        else if (j == "player") x = CapabilityType::PLAYER;
-        else if (j == "play_id") x = CapabilityType::PLAY_ID;
-        else if (j == "play_url") x = CapabilityType::PLAY_URL;
-        else if (j == "stop_play") x = CapabilityType::STOP_PLAY;
-        else if (j == "train") x = CapabilityType::TRAIN;
-        else if (j == "turnout") x = CapabilityType::TURNOUT;
-        else { throw std::runtime_error("Input JSON does not conform to schema!"); }
-    }
-
-    inline void to_json(json & j, const CapabilityType & x) {
-        switch (x) {
-            case CapabilityType::DETECTOR: j = "detector"; break;
-            case CapabilityType::LIGHT: j = "light"; break;
-            case CapabilityType::OTA: j = "ota"; break;
-            case CapabilityType::PLAYER: j = "player"; break;
-            case CapabilityType::PLAY_ID: j = "play_id"; break;
-            case CapabilityType::PLAY_URL: j = "play_url"; break;
-            case CapabilityType::STOP_PLAY: j = "stop_play"; break;
-            case CapabilityType::TRAIN: j = "train"; break;
-            case CapabilityType::TURNOUT: j = "turnout"; break;
-            default: throw std::runtime_error("This should not happen");
-        }
-    }
-
     inline void from_json(const json & j, Function & x) {
         if (j == "break") x = Function::BREAK;
         else if (j == "move_backward") x = Function::MOVE_BACKWARD;
@@ -479,6 +571,36 @@ namespace railschema {
             case Function::TURNOUT_POS1: j = "turnout_pos1"; break;
             case Function::TURNOUT_POS2: j = "turnout_pos2"; break;
             case Function::UPDATE: j = "update"; break;
+            default: throw std::runtime_error("This should not happen");
+        }
+    }
+
+    inline void from_json(const json & j, CapabilityType & x) {
+        if (j == "detector") x = CapabilityType::DETECTOR;
+        else if (j == "light") x = CapabilityType::LIGHT;
+        else if (j == "ota") x = CapabilityType::OTA;
+        else if (j == "player") x = CapabilityType::PLAYER;
+        else if (j == "play_id") x = CapabilityType::PLAY_ID;
+        else if (j == "play_url") x = CapabilityType::PLAY_URL;
+        else if (j == "stop_play") x = CapabilityType::STOP_PLAY;
+        else if (j == "switch") x = CapabilityType::SWITCH;
+        else if (j == "train") x = CapabilityType::TRAIN;
+        else if (j == "turnout") x = CapabilityType::TURNOUT;
+        else { throw std::runtime_error("Input JSON does not conform to schema!"); }
+    }
+
+    inline void to_json(json & j, const CapabilityType & x) {
+        switch (x) {
+            case CapabilityType::DETECTOR: j = "detector"; break;
+            case CapabilityType::LIGHT: j = "light"; break;
+            case CapabilityType::OTA: j = "ota"; break;
+            case CapabilityType::PLAYER: j = "player"; break;
+            case CapabilityType::PLAY_ID: j = "play_id"; break;
+            case CapabilityType::PLAY_URL: j = "play_url"; break;
+            case CapabilityType::STOP_PLAY: j = "stop_play"; break;
+            case CapabilityType::SWITCH: j = "switch"; break;
+            case CapabilityType::TRAIN: j = "train"; break;
+            case CapabilityType::TURNOUT: j = "turnout"; break;
             default: throw std::runtime_error("This should not happen");
         }
     }
@@ -524,7 +646,7 @@ namespace railschema {
     template<> inline std::shared_ptr<State> from_json<State>(const json& j) {
               const auto discriminator = j.at("discriminator").get<std::string>();
               if (discriminator == "State") {
-                std::shared_ptr<State> ptr;
+                std::shared_ptr<State> ptr = std::make_shared<State>();
                 from_json(j, *ptr);
                 ptr->discriminator = "State";
                 return ptr;
@@ -540,6 +662,10 @@ namespace railschema {
               
     return nullptr; }
     template<> inline void to_json(json& j, std::shared_ptr<State> data) {
+              if (!data) {
+                j = nullptr;
+                return;
+              }
               if (data->discriminator == "State") {
                 to_json(j, *data.get());
               }
@@ -549,11 +675,12 @@ namespace railschema {
                 to_json(j, *(TrainState*)data.get());
               }
               
-    }
+    j["discriminator"] = data->discriminator;
+            }
     template<> inline std::shared_ptr<Command> from_json<Command>(const json& j) {
               const auto discriminator = j.at("discriminator").get<std::string>();
               if (discriminator == "Command") {
-                std::shared_ptr<Command> ptr;
+                std::shared_ptr<Command> ptr = std::make_shared<Command>();
                 from_json(j, *ptr);
                 ptr->discriminator = "Command";
                 return ptr;
@@ -593,6 +720,10 @@ namespace railschema {
               
     return nullptr; }
     template<> inline void to_json(json& j, std::shared_ptr<Command> data) {
+              if (!data) {
+                j = nullptr;
+                return;
+              }
               if (data->discriminator == "Command") {
                 to_json(j, *data.get());
               }
@@ -617,5 +748,6 @@ namespace railschema {
                 to_json(j, *(OtaCommand*)data.get());
               }
               
-    }
+    j["discriminator"] = data->discriminator;
+            }
 }

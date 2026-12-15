@@ -1,26 +1,31 @@
 import { Box, Button } from '@mui/material';
-import { Function, DeviceInfo, Command, CapabilityType } from 'common';
+import { Function, DeviceInfo, CapabilityType } from 'common';
 import { FunctionComponent } from 'react';
+import { useCommand } from './useCommand';
 
 export const LightControl: FunctionComponent<DeviceInfo> = (light: DeviceInfo) => {
-  async function SendCommand(id: string, command: Command) {
-    fetch(`/api/v1/device/${id}`, {
-      headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-      method: "PUT",
-      body: JSON.stringify(command)
-    })
-  }
+  const { send, message } = useCommand(light.device.id);
 
-  return (<Box>{
+  return (<Box>
+    {light.device.capabilities.some(x => x.type === CapabilityType.Switch) && <Box className="control-row">
+      <span className="control-row-label">Switch</span>
+      <Button variant="contained" aria-label="Switch on" onClick={() => send({
+        function: Function.On, discriminator: "Command"
+      })}>On</Button>
+      <Button variant="outlined" aria-label="Switch off" onClick={() => send({
+        function: Function.Off, discriminator: "Command"
+      })}>Off</Button>
+    </Box>}
+    {
     light.device.capabilities.filter(x => x.type === CapabilityType.Light).map((x, i, ar) => x.value).map(x =>
-      <Box>
-        {x}
-        <Button variant="contained" onClick={() => SendCommand(light.device.id, {
+      <Box key={x} className="control-row">
+        <span className="control-row-label">{x}</span>
+        <Button variant="contained" aria-label={`${x} on`} onClick={() => send({
           function: Function.On,
           discriminator: "LightCommand",
           name: x
         })}>On</Button>
-        <Button variant="contained" onClick={() => SendCommand(light.device.id, {
+        <Button variant="outlined" aria-label={`${x} off`} onClick={() => send({
           function: Function.Off,
           discriminator: "LightCommand",
           name: x
@@ -28,5 +33,6 @@ export const LightControl: FunctionComponent<DeviceInfo> = (light: DeviceInfo) =
       </Box>
     )
   }
+  {message && <Box className="feedback" role="status">{message}</Box>}
   </Box>);
 };

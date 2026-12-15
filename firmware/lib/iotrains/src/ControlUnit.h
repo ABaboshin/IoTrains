@@ -26,6 +26,10 @@ class ControlUnit
   std::string mqttLogin;
   std::string mqttPassword;
   std::uint32_t connectionTimeoutMs;
+  std::uint32_t lastConnectionAttempt = 0;
+  bool wasConnected = false;
+  bool mdnsAttempted = false;
+  bool networkReady = false;
   OTA ota;
 
   static bool send_report(void *argument);

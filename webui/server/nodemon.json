@@ -1,5 +1,5 @@
 {
-  "ext": "ts",
+  "ext": "ts,json,env",
   "ignore": [
     ".git",
     "node_modules/**/node_modules",
@@ -9,6 +9,7 @@
     "ts": "node --require ts-node/register"
   },
   "watch": [
-    "src/"
+    "src/",
+    ".env"
   ]
 }

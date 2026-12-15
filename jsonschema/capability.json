@@ -2,15 +2,49 @@
   "$schema": "http://json-schema.org/draft-06/schema#",
   "type": "object",
   "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
     "type": {
       "$ref": "capabilitytype.json"
     },
     "value": {
       "type": "string"
+    },
+    "operations": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "function.json" }
+    },
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "speed": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "minimum": { "type": "integer" },
+                "maximum": { "type": "integer" }
+              },
+              "required": ["minimum", "maximum"]
+            },
+            { "type": "null" }
+          ]
+        },
+        "soundIds": {
+          "type": ["array", "null"],
+          "items": { "type": "string" }
+        }
+      }
     }
   },
   "required": [
+    "id",
     "type",
-    "value"
+    "value",
+    "operations",
+    "parameters"
   ]
 }

@@ -21,6 +21,7 @@ RFIDReader::RFIDReader(const std::string &id, std::uint8_t ssPin, std::uint8_t r
   digitalWrite(ssPin, HIGH);
 
   railschema::Capability capability;
+  capability.id = "detector";
   capability.type = railschema::CapabilityType::DETECTOR;
   capability.value = "";
   capabilities.push_back(capability);

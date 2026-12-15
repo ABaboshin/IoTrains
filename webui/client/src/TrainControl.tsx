@@ -1,35 +1,37 @@
 import { Box, Button } from '@mui/material';
 import Slider from '@mui/material/Slider';
 import { Function, DeviceInfo, TrainCommand } from 'common';
-import { FunctionComponent } from 'react';
+import { FunctionComponent, useEffect, useState } from 'react';
+import { useCommand } from './useCommand';
 
 export const TrainControl: FunctionComponent<DeviceInfo> = (train: DeviceInfo) =>
   {
-    async function SendCommand(v: any)
+    const { send, message } = useCommand(train.device.id);
+    const stateSpeed = typeof train.state?.speed === 'number' ? train.state.speed : 0;
+    const reportedSpeed = train.state?.direction === 'backward' ? -stateSpeed : stateSpeed;
+    const [value, setValue] = useState(reportedSpeed);
+    useEffect(() => setValue(reportedSpeed), [reportedSpeed]);
+    function SendCommand(v: number | number[])
     {
       if (typeof v === "number") {
-        const speed = v as number;
-
-        if (train.state !== undefined) {
-          train.state.speed = v;
-        }
-
         const command: TrainCommand = {
-          function: speed === 0 ? Function.Break : speed > 0 ? Function.MoveForward : Function.MoveBackward,
-          speed: speed,
+          function: v === 0 ? Function.Break : v > 0 ? Function.MoveForward : Function.MoveBackward,
+          speed: Math.abs(v),
           discriminator: "TrainCommand"
         };
-
-        fetch(`/api/v1/device/${train.device.id}`, {
-          headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-          method: "PUT",
-          body: JSON.stringify(command)
-        })
+        send(command);
       }
     }
 
   return (<Box>
-    <Slider defaultValue={train?.state?.speed ?? 0} aria-label="Default" valueLabelDisplay="on" min={-100} max={100} onChange={(e, v, a) => SendCommand(v)} />
-    <Button variant="contained" onClick={() => SendCommand(0)}>Stop</Button>
+    <div className="speed-readout"><span className="speed-value">{Math.abs(value)}<small>%</small></span><span className="speed-direction">{value === 0 ? 'Stopped' : value > 0 ? 'Forward' : 'Reverse'}</span></div>
+    <div className="slider-wrap"><Slider value={value} aria-label="Speed" valueLabelDisplay="auto" min={-100} max={100}
+      track={false} marks={[{ value: 0 }]}
+      getAriaValueText={speed => `${Math.abs(speed)} percent ${speed === 0 ? 'stopped' : speed > 0 ? 'forward' : 'reverse'}`}
+      onChange={(_, v) => { if (typeof v === 'number') setValue(v); }}
+      onChangeCommitted={(_, v) => SendCommand(v)} /></div>
+    <div className="slider-labels"><span>Reverse</span><span>Stop</span><span>Forward</span></div>
+    <Button color="error" variant="outlined" onClick={() => { setValue(0); SendCommand(0); }}>Stop train</Button>
+    {message && <Box className="feedback" role="status">{message}</Box>}
   </Box>);
   };

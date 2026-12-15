@@ -1,0 +1,88 @@
+#include <Arduino.h>
+#include <Wire.h>
+#include <ai.h>
+#include <TrainExample.h>
+#include <Mp3Player.h>
+
+namespace pins = iotrains_config::ai_board;
+
+class AiHardware : public TrainHardware
+{
+  static constexpr uint8_t address = 0x60;
+  TrainMotor drive{pins::motor::input_a_gpio, pins::motor::input_b_gpio,
+                   pins::motor::input_a_ledc_channel, pins::motor::input_b_ledc_channel};
+  uint8_t ledout = 0;
+  Mp3Player audio{pins::audio::data_out_gpio, pins::audio::bclk_gpio,
+                  pins::audio::lrclk_gpio, pins::audio::mute_gpio};
+  const char *root_ca = nullptr;
+
+  bool writeRegister(uint8_t reg, uint8_t value)
+  {
+    Wire.beginTransmission(address);
+    Wire.write(reg);
+    Wire.write(value);
+    uint8_t result = Wire.endTransmission();
+    if (result != 0) Serial.printf("TLC59116 I2C error: %u\n", result);
+    return result == 0;
+  }
+
+public:
+  void setAudioRootCa(const char *ca) { root_ca = ca; }
+  bool begin() override
+  {
+    if (!drive.begin()) return false;
+    pinMode(pins::ledc::led_reset_gpio, OUTPUT);
+    digitalWrite(pins::ledc::led_reset_gpio, LOW);
+    delay(2);
+    digitalWrite(pins::ledc::led_reset_gpio, HIGH);
+    delay(2);
+    if (!Wire.begin(pins::ledc::led_i2c_sda_gpio, pins::ledc::led_i2c_scl_gpio))
+    {
+      Serial.println("I2C setup failed");
+      return false;
+    }
+    if (!writeRegister(0x00, 0x00) || !writeRegister(0x14, 0x00))
+      return false;
+    return audio.begin(root_ca);
+  }
+
+  void motor(int speed) override { drive.set(speed); }
+  bool light(bool forward, bool on) override
+  {
+    uint8_t shift = forward ? 0 : 2;
+    uint8_t next = (ledout & ~(3u << shift)) | (on ? 1u << shift : 0);
+    if (!writeRegister(0x14, next)) return false;
+    ledout = next;
+    return true;
+  }
+
+  bool sound(const char *function, const char *url, const char *id) override { return audio.submit(function, url, id); }
+  bool soundResult(AudioResult &result) override { return audio.poll(result); }
+  void stopSound() override { audio.stop(); }
+};
+
+#if __has_include("train_network.h")
+#include "train_network.h"
+#else
+#define TRAIN_NETWORK_UNCONFIGURED
+const TrainNetwork network{"YOUR_WIFI_SSID", "YOUR_WIFI_PASSWORD", "192.168.1.2",
+                           "YOUR_MQTT_USER", "YOUR_MQTT_PASSWORD", "train_ai", "train_ai"};
+#endif
+AiHardware hardware;
+TrainExample train(hardware, network);
+
+void setup()
+{
+  Serial.begin(115200);
+#ifdef TRAIN_NETWORK_UNCONFIGURED
+  Serial.println("Set up src/train_network.h before connecting to Wi-Fi");
+#endif
+  hardware.setAudioRootCa(network.audio_ca_cert);
+  train.begin();
+}
+
+void loop()
+{
+  train.loop();
+  delay(10);
+}

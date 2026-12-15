@@ -1,11 +1,13 @@
 // To parse this data:
 //
-//   import { Convert, Function, CapabilityType, ControlUnit, DeviceInfo, TrainState, EventType, Event, TrainCommand, Mp3Command, LightCommand, OtaCommand } from "./file";
+//   import { Convert, Function, CapabilityType, ControlUnit, DeviceInfo, State, Acknowledgement, TrainState, EventType, Event, TrainCommand, Mp3Command, LightCommand, OtaCommand } from "./file";
 //
 //   const function = Convert.toFunction(json);
 //   const capabilityType = Convert.toCapabilityType(json);
 //   const controlUnit = Convert.toControlUnit(json);
 //   const deviceInfo = Convert.toDeviceInfo(json);
+//   const state = Convert.toState(json);
+//   const acknowledgement = Convert.toAcknowledgement(json);
 //   const trainState = Convert.toTrainState(json);
 //   const eventType = Convert.toEventType(json);
 //   const event = Convert.toEvent(json);
@@ -30,39 +32,11 @@ export interface Device{
 }
 
 export interface Capability{
-    type:  CapabilityType;
-    value: string;
-    [property: string]: any;
-}
-
-export enum CapabilityType {
-    Detector = "detector",
-    Light = "light",
-    Ota = "ota",
-    PlayID = "play_id",
-    PlayURL = "play_url",
-    Player = "player",
-    StopPlay = "stop_play",
-    Train = "train",
-    Turnout = "turnout",
-}
-
-export interface DeviceInfo{
-    device: Device;
-    state?: State;
-    [property: string]: any;
-}
-
-export interface State{
-    command?:     Command;
-    description?: string;
-    id:           string;
-    ok:           boolean;
-    [property: string]: any;
-}
-
-export interface Command{
-    function: Function;
+    id:         string;
+    operations: Function[];
+    parameters: Parameters;
+    type:       CapabilityType;
+    value:      string;
     [property: string]: any;
 }
 
@@ -78,6 +52,67 @@ export enum Function {
     TurnoutPos1 = "turnout_pos1",
     TurnoutPos2 = "turnout_pos2",
     Update = "update",
+}
+
+export interface Parameters{
+    soundIds?: string[] | null;
+    speed?:    null | Speed;
+    [property: string]: any;
+}
+
+export interface Speed{
+    maximum: number;
+    minimum: number;
+    [property: string]: any;
+}
+
+export enum CapabilityType {
+    Detector = "detector",
+    Light = "light",
+    Ota = "ota",
+    PlayID = "play_id",
+    PlayURL = "play_url",
+    Player = "player",
+    StopPlay = "stop_play",
+    Switch = "switch",
+    Train = "train",
+    Turnout = "turnout",
+}
+
+export interface DeviceInfo{
+    device:   Device;
+    lastSeen: number;
+    online:   boolean;
+    state?:   StateObject;
+    [property: string]: any;
+}
+
+export interface StateObject{
+    command?:     null | Command;
+    description?: null | string;
+    id:           string;
+    ok:           boolean;
+    [property: string]: any;
+}
+
+export interface Command{
+    function: Function;
+    [property: string]: any;
+}
+
+export interface State{
+    command?:     null | Command;
+    description?: null | string;
+    id:           string;
+    ok:           boolean;
+    [property: string]: any;
+}
+
+export interface Acknowledgement{
+    commandId: string;
+    deviceId:  string;
+    error?:    string;
+    ok:        boolean;
 }
 
 export interface TrainState extends State {
@@ -156,6 +191,22 @@ export class Convert {
 
     public static deviceInfoToJson(value: DeviceInfo): string {
         return JSON.stringify(uncast(value, r("DeviceInfo")), null, 2);
+    }
+
+    public static toState(json: string): State {
+        return cast(JSON.parse(json), r("State"));
+    }
+
+    public static stateToJson(value: State): string {
+        return JSON.stringify(uncast(value, r("State")), null, 2);
+    }
+
+    public static toAcknowledgement(json: string): Acknowledgement {
+        return cast(JSON.parse(json), r("Acknowledgement"));
+    }
+
+    public static acknowledgementToJson(value: Acknowledgement): string {
+        return JSON.stringify(uncast(value, r("Acknowledgement")), null, 2);
     }
 
     public static toTrainState(json: string): TrainState {
@@ -377,22 +428,47 @@ const typeMap: any = {
         { json: "id", js: "id", typ: "" },
     ], "any"),
     "Capability": o([
+        { json: "id", js: "id", typ: "" },
+        { json: "operations", js: "operations", typ: a(r("Function")) },
+        { json: "parameters", js: "parameters", typ: r("Parameters") },
         { json: "type", js: "type", typ: r("CapabilityType") },
         { json: "value", js: "value", typ: "" },
     ], "any"),
+    "Parameters": o([
+        { json: "soundIds", js: "soundIds", typ: u(undefined, u(a(""), null)) },
+        { json: "speed", js: "speed", typ: u(undefined, u(null, r("Speed"))) },
+    ], "any"),
+    "Speed": o([
+        { json: "maximum", js: "maximum", typ: 0 },
+        { json: "minimum", js: "minimum", typ: 0 },
+    ], "any"),
     "DeviceInfo": o([
         { json: "device", js: "device", typ: r("Device") },
-        { json: "state", js: "state", typ: u(undefined, r("State")) },
+        { json: "lastSeen", js: "lastSeen", typ: 0 },
+        { json: "online", js: "online", typ: true },
+        { json: "state", js: "state", typ: u(undefined, r("StateObject")) },
     ], "any"),
-    "State": o([
-        { json: "command", js: "command", typ: u(undefined, r("Command")) },
-        { json: "description", js: "description", typ: u(undefined, "") },
+    "StateObject": o([
+        { json: "command", js: "command", typ: u(undefined, u(null, r("Command"))) },
+        { json: "description", js: "description", typ: u(undefined, u(null, "")) },
         { json: "id", js: "id", typ: "" },
         { json: "ok", js: "ok", typ: true },
     ], "any"),
     "Command": o([
         { json: "function", js: "function", typ: r("Function") },
     ], "any"),
+    "State": o([
+        { json: "command", js: "command", typ: u(undefined, u(null, r("Command"))) },
+        { json: "description", js: "description", typ: u(undefined, u(null, "")) },
+        { json: "id", js: "id", typ: "" },
+        { json: "ok", js: "ok", typ: true },
+    ], "any"),
+    "Acknowledgement": o([
+        { json: "commandId", js: "commandId", typ: "" },
+        { json: "deviceId", js: "deviceId", typ: "" },
+        { json: "error", js: "error", typ: u(undefined, "") },
+        { json: "ok", js: "ok", typ: true },
+    ], false),
     "TrainState": o([
         { json: "direction", js: "direction", typ: u(undefined, r("Direction")) },
         { json: "speed", js: "speed", typ: 0 },
@@ -414,17 +490,6 @@ const typeMap: any = {
     "OtaCommand": o([
         { json: "url", js: "url", typ: "" },
     ], "any"),
-    "CapabilityType": [
-        "detector",
-        "light",
-        "ota",
-        "play_id",
-        "play_url",
-        "player",
-        "stop_play",
-        "train",
-        "turnout",
-    ],
     "Function": [
         "break",
         "move_backward",
@@ -437,6 +502,18 @@ const typeMap: any = {
         "turnout_pos1",
         "turnout_pos2",
         "update",
+    ],
+    "CapabilityType": [
+        "detector",
+        "light",
+        "ota",
+        "play_id",
+        "play_url",
+        "player",
+        "stop_play",
+        "switch",
+        "train",
+        "turnout",
     ],
     "Direction": [
         "backward",

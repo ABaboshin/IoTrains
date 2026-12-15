@@ -22,4 +22,5 @@ public:
   virtual std::shared_ptr<railschema::State> ProcessCommand(std::shared_ptr<railschema::Command> command) override;
   virtual std::shared_ptr<railschema::Event> Loop();
   virtual void DefaultAction() override;
+  virtual void OnDisconnect() override;
 };

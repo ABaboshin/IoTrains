@@ -42,7 +42,9 @@ class CustomCPPRenderer extends CPlusPlusRenderer {
     this.emitBlock(["class ", className, baseclass === undefined ? "" : " : public " + baseclass], true, () => {
       const constraints = this.generateClassConstraints(c);
       this.emitLine("public:");
-      this.emitLine("std::string discriminator;");
+      if (baseclass === undefined) {
+        this.emitLine("std::string discriminator;");
+      }
       if (constraints === undefined) {
         if (name === undefined) {
           this.emitLine(className, "()= default;");
@@ -333,7 +335,7 @@ class CustomCPPRenderer extends CPlusPlusRenderer {
         `template<> inline std::shared_ptr<${baseType}> from_json<${baseType}>(const json& j) {
           const auto discriminator = j.at("discriminator").get<std::string>();
           if (discriminator == "${baseType}") {
-            std::shared_ptr<${baseType}> ptr;
+            std::shared_ptr<${baseType}> ptr = std::make_shared<${baseType}>();
             from_json(j, *ptr);
             ptr->discriminator = "${baseType}";
             return ptr;
@@ -359,6 +361,10 @@ class CustomCPPRenderer extends CPlusPlusRenderer {
 
       this.emitLine([
         `template<> inline void to_json(json& j, std::shared_ptr<${baseType}> data) {
+          if (!data) {
+            j = nullptr;
+            return;
+          }
           if (data->discriminator == "${baseType}") {
             to_json(j, *data.get());
           }
@@ -375,7 +381,8 @@ class CustomCPPRenderer extends CPlusPlusRenderer {
         ])
       );
       this.emitLine([
-        `}`
+        `j["discriminator"] = data->discriminator;
+        }`
       ]);
     });
   }
