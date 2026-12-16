@@ -61,8 +61,8 @@ public:
   void stopSound() override { audio.stop(); }
 };
 
-#if __has_include("train_network.h")
-#include "train_network.h"
+#if __has_include("config.h")
+#include "config.h"
 #else
 #define TRAIN_NETWORK_UNCONFIGURED
 const TrainNetwork network{"YOUR_WIFI_SSID", "YOUR_WIFI_PASSWORD", "192.168.1.2",
@@ -74,6 +74,7 @@ TrainExample train(hardware, network);
 void setup()
 {
   Serial.begin(115200);
+  delay(1000);
 #ifdef TRAIN_NETWORK_UNCONFIGURED
   Serial.println("Set up src/train_network.h before connecting to Wi-Fi");
 #endif

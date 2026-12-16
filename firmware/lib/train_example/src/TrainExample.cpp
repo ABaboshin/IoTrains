@@ -154,6 +154,11 @@ void TrainExample::onMessage(char *topic, byte *payload, unsigned int length)
   const char *function = input["function"] | "";
   const char *command_id = input["commandId"] | "";
   const char *capability_id = input["capabilityId"] | "";
+    Serial.printf("type %s\n", type);
+    Serial.printf("function %s\n", function);
+    Serial.printf("command_id %s\n", command_id);
+    Serial.printf("capability_id %s\n", capability_id);
+    Serial.printf("payload %.*s\n", length, payload);
   if (!iotrains::validCommandId(command_id))
   {
     Serial.println("Command has no valid commandId");
