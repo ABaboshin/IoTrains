@@ -11,7 +11,6 @@
 #define MINIMP3_NO_STDIO
 #define MINIMP3_IMPLEMENTATION
 #include <minimp3.h>
-#include "../../../basic_train/src/mp3.h"
 
 namespace
 {
@@ -22,14 +21,20 @@ constexpr unsigned long read_timeout_ms = 3000;
 class Mp3Source
 {
 public:
-  bool open(const char *function, const char *url, const char *root_ca)
+  bool open(const char *function, const char *url, const char *root_ca,
+            const uint8_t *builtin_tone, size_t builtin_tone_size)
   {
+  Serial.print("url ");
+  Serial.println(url);
     if (std::strcmp(function, "play_id") == 0)
     {
-      if (std::strcmp(url, "sample") != 0) return false;
-      memory = outputmp3;
-      remaining = sizeof(outputmp3);
-      return true;
+      if (std::strcmp(url, "sample") == 0)
+      {
+        memory = builtin_tone;
+        remaining = builtin_tone_size;
+        return true;
+      }
+      return false;
     }
     if (std::strncmp(url, "https://", 8) == 0)
     {
@@ -215,7 +220,7 @@ void Mp3Player::run()
     silence();
     if (std::strcmp(request.function, "stop_play") == 0)
       finish(request, nullptr);
-    else if (std::strcmp(request.function, "play_id") == 0 && std::strcmp(request.url, "tone") == 0)
+    else if (std::strcmp(request.function, "play_id") == 0 && std::strcmp(request.url, "tone") == 0 && !builtin_tone)
       tone(request);
     else
       play(request);
@@ -258,7 +263,7 @@ void Mp3Player::tone(const Request &request)
 bool Mp3Player::play(const Request &request)
 {
   Mp3Source source;
-  if (!source.open(request.function, request.url, root_ca))
+  if (!source.open(request.function, request.url, root_ca, builtin_tone, builtin_tone_size))
   {
     finish(request, "Cannot open MP3 source");
     return false;

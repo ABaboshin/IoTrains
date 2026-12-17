@@ -6,6 +6,9 @@
 
 namespace pins = iotrains_config::ai_board;
 
+extern const uint8_t seoul_metro_start[] asm("_binary_assets_seoul_metro_mp3_start");
+extern const uint8_t seoul_metro_end[] asm("_binary_assets_seoul_metro_mp3_end");
+
 class AiHardware : public TrainHardware
 {
   static constexpr uint8_t address = 0x60;
@@ -13,8 +16,11 @@ class AiHardware : public TrainHardware
                    pins::motor::input_a_ledc_channel, pins::motor::input_b_ledc_channel};
   uint8_t ledout = 0;
   Mp3Player audio{pins::audio::data_out_gpio, pins::audio::bclk_gpio,
-                  pins::audio::lrclk_gpio, pins::audio::mute_gpio};
+                  pins::audio::lrclk_gpio, pins::audio::mute_gpio,
+                  seoul_metro_start, reinterpret_cast<uintptr_t>(seoul_metro_end) -
+                                         reinterpret_cast<uintptr_t>(seoul_metro_start)};
   const char *root_ca = nullptr;
+  bool lights_ready = false;
 
   bool writeRegister(uint8_t reg, uint8_t value)
   {
@@ -28,9 +34,9 @@ class AiHardware : public TrainHardware
 
 public:
   void setAudioRootCa(const char *ca) { root_ca = ca; }
-  bool begin() override
+  bool beginLights()
   {
-    if (!drive.begin()) return false;
+    if (lights_ready) return true;
     pinMode(pins::ledc::led_reset_gpio, OUTPUT);
     digitalWrite(pins::ledc::led_reset_gpio, LOW);
     delay(2);
@@ -43,6 +49,13 @@ public:
     }
     if (!writeRegister(0x00, 0x00) || !writeRegister(0x14, 0x00))
       return false;
+    lights_ready = true;
+    return true;
+  }
+
+  bool begin() override
+  {
+    if (!drive.begin() || !beginLights()) return false;
     return audio.begin(root_ca);
   }
 
@@ -68,22 +81,49 @@ public:
 const TrainNetwork network{"YOUR_WIFI_SSID", "YOUR_WIFI_PASSWORD", "192.168.1.2",
                            "YOUR_MQTT_USER", "YOUR_MQTT_PASSWORD", "train_ai", "train_ai"};
 #endif
-AiHardware hardware;
-TrainExample train(hardware, network);
+
+TrainExample* train;
 
 void setup()
 {
   Serial.begin(115200);
-  delay(1000);
+  delay(5000);
+  Serial.println("test start");
+  delay(5000);
+  Serial.println("ok");
+
+  static AiHardware hardware;
+  // while (true)
+  // {
+
+  // const bool lights_ready = hardware.beginLights();
+  // if (!lights_ready)
+  //   Serial.println("Startup LED initialization failed");
+  // else if (!hardware.light(true, true))
+  //   Serial.println("Failed to turn on forward LED");
+  //   else
+  //     Serial.println("Forward LED turned on successfully");
+  // delay(5000);
+  // if (lights_ready && !hardware.light(true, false))
+  //   Serial.println("Failed to turn off forward LED");
+  // else if (lights_ready)
+  //   Serial.println("Forward LED turned off successfully");
+
+  // delay(5000);
+  // }
+
+  train = new TrainExample(hardware, network);
+
 #ifdef TRAIN_NETWORK_UNCONFIGURED
   Serial.println("Set up src/train_network.h before connecting to Wi-Fi");
 #endif
-  hardware.setAudioRootCa(network.audio_ca_cert);
-  train.begin();
+  // hardware.setAudioRootCa(network.audio_ca_cert);
+  train->begin();
 }
 
 void loop()
 {
-  train.loop();
+  if (train)
+    train->loop();
   delay(10);
 }

@@ -8,8 +8,14 @@
 class Mp3Player
 {
 public:
-  Mp3Player(int data, int bclk, int lrclk, int mute)
-      : data(data), bclk(bclk), lrclk(lrclk), mute(mute) {}
+  Mp3Player(int data, int bclk, int lrclk, int mute,
+            const uint8_t *builtin_tone = nullptr, size_t builtin_tone_size = 0)
+      : data(data), bclk(bclk), lrclk(lrclk), mute(mute),
+        builtin_tone(builtin_tone), builtin_tone_size(builtin_tone_size) {
+
+  Serial.print("builtin_tone_size ");
+  Serial.println(builtin_tone_size);
+        }
   bool begin(const char *root_ca);
   bool submit(const char *function, const char *url, const char *command_id);
   void stop();
@@ -30,6 +36,8 @@ private:
   void silence();
 
   int data, bclk, lrclk, mute;
+  const uint8_t *builtin_tone;
+  size_t builtin_tone_size;
   const char *root_ca = nullptr;
   QueueHandle_t requests = nullptr;
   QueueHandle_t results = nullptr;
