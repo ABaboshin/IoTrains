@@ -12,7 +12,10 @@ RUN npm run build
 FROM node:24-bookworm-slim AS runtime
 WORKDIR /webui
 COPY server/package.json server/package-lock.json ./server/
-RUN npm --prefix server ci --omit=dev && npm cache clean --force
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists \
+    && npm --prefix server ci --omit=dev && npm cache clean --force
 COPY --from=builder /webui/server/dist ./server/dist
 ENV HOST=0.0.0.0 \
     PORT=3001 \

@@ -3,6 +3,8 @@ import fs from "fs";
 import path from "path";
 import express, { RequestHandler } from "express";
 import multer from "multer";
+import { execFile } from "child_process";
+import { promisify } from "util";
 
 type FileKind = "audio" | "firmware";
 const extensions: Record<FileKind, string> = { audio: ".mp3", firmware: ".bin" };
@@ -10,6 +12,37 @@ const maxFileSize = 32 * 1024 * 1024;
 const storedName = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}--[a-z0-9_. -]+$/i;
 
 export class InvalidHostedFileError extends Error {}
+
+class AudioConversionError extends Error {
+  constructor(message: string, readonly status: number) { super(message); }
+}
+
+const runFile = promisify(execFile);
+
+async function convertAudio(source: string, destination: string, format: string): Promise<void> {
+  try {
+    await runFile("ffmpeg", [
+      "-nostdin", "-hide_banner", "-loglevel", "error", "-n",
+      "-protocol_whitelist", "file", "-f", format, "-threads", "1", "-i", source,
+      "-map", "0:a:0", "-vn", "-sn", "-dn", "-map_metadata", "-1",
+      "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "128k",
+      "-threads", "1", "-fs", String(maxFileSize + 1), "-f", "mp3", destination
+    ], { timeout: 120000, maxBuffer: 64 * 1024, windowsHide: true });
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT")
+      throw new AudioConversionError("FFmpeg is not installed on the server", 503);
+    if (error instanceof Error && "killed" in error && error.killed === true &&
+        (!("code" in error) || error.code !== "ERR_CHILD_PROCESS_STDIO_MAXBUFFER"))
+      throw new AudioConversionError("Audio conversion timed out", 504);
+    console.error("FFmpeg audio conversion failed", error);
+    throw new AudioConversionError("Could not convert audio to MP3; check that the OGG or WAV file is valid", 422);
+  }
+  const stat = await fs.promises.lstat(destination);
+  if (!stat.isFile() || stat.size === 0)
+    throw new AudioConversionError("Audio conversion produced an empty MP3", 422);
+  if (stat.size > maxFileSize)
+    throw new AudioConversionError("Converted MP3 exceeds the 32 MiB limit", 413);
+}
 
 export async function readStoredFile(reference: string, kind: FileKind, limit: number): Promise<Buffer> {
   const filename = reference.slice("server-file:".length);
@@ -77,7 +110,9 @@ export function registerFileRoutes(app: express.Express): void {
     dest: temporary,
     limits: { fileSize: maxFileSize, files: 1, fields: 0 },
     fileFilter: (req, file, callback) => {
-      if (!isKind(req.params.kind) || path.extname(file.originalname).toLowerCase() !== extensions[req.params.kind]) {
+      const extension = path.extname(file.originalname).toLowerCase();
+      if (!isKind(req.params.kind) || (req.params.kind === "audio"
+        ? ![".mp3", ".ogg", ".wav"].includes(extension) : extension !== extensions[req.params.kind])) {
         callback(new Error("Unsupported file extension"));
         return;
       }
@@ -129,13 +164,26 @@ export function registerFileRoutes(app: express.Express): void {
       const original = path.basename(req.file.originalname).replace(/[^a-z0-9_. -]/gi, "_");
       const name = original.slice(0, 100 - extensions[kind].length).replace(/\.[^.]*$/, "") + extensions[kind];
       const filename = `${randomUUID()}--${name}`;
+      let converted: string | undefined;
       try {
-        await fs.promises.rename(req.file.path, path.join(directory, kind, filename));
+        const extension = path.extname(req.file.originalname).toLowerCase();
+        if (kind === "audio" && extension !== ".mp3") {
+          converted = `${req.file.path}.mp3`;
+          await convertAudio(req.file.path, converted, extension.slice(1));
+          await fs.promises.unlink(req.file.path);
+        }
+        await fs.promises.rename(converted ?? req.file.path, path.join(directory, kind, filename));
         res.status(201).json(fileInfo(kind, filename));
       } catch (error) {
         console.error("Could not store uploaded file", error);
-        await fs.promises.unlink(req.file.path).catch(cleanupError => console.error("Could not remove temporary upload", cleanupError));
-        res.status(500).json({ error: "Could not store uploaded file" });
+        for (const file of [req.file.path, ...(converted ? [converted] : [])]) {
+          await fs.promises.unlink(file).catch(cleanupError => {
+            if ((cleanupError as NodeJS.ErrnoException).code !== "ENOENT")
+              console.error("Could not remove temporary upload", cleanupError);
+          });
+        }
+        res.status(error instanceof AudioConversionError ? error.status : 500)
+          .json({ error: error instanceof AudioConversionError ? error.message : "Could not store uploaded file" });
       }
     });
   });

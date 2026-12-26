@@ -1,5 +1,9 @@
 # Development
 
+Install FFmpeg (including `ffprobe`) on the server's PATH for OGG/WAV uploads and
+server HTTP tests. The Docker runtime already includes it; no npm conversion
+package is needed.
+
 Use Node.js 24. From `webui`, install dependencies once:
 
 ```sh
@@ -162,7 +166,17 @@ to be an HTTP(S) base URL reachable by the devices, for example
 `http://192.168.1.10:3001`. It may include a reverse-proxy path prefix. The
 address must not contain credentials, a query or a fragment.
 
-The UI uploads `.mp3` sound and `.bin` firmware files (up to 32 MiB each) to
+The UI accepts `.mp3`, `.ogg`, and `.wav` sound files and `.bin` firmware files
+(up to 32 MiB each). On upload, the server converts OGG/WAV to stereo, 44.1 kHz,
+128 kbit/s MP3 using FFmpeg; the returned name, reference, and library entry use
+`.mp3`. MP3 uploads are preserved without re-encoding. Only the finished MP3 is
+stored, so playback and synchronization continue to send MP3s to devices.
+Both source and converted files are limited to 32 MiB; conversion has a two-minute
+timeout. Invalid audio returns 422, oversized output 413, missing FFmpeg 503,
+and conversion timeout 504, without retaining a partial library entry.
+Conversion applies to uploads only, not arbitrary playback URLs.
+
+Files are saved to
 `FILES_DIRECTORY`, defaulting to `files` under the server's working directory.
 Files persist there across restarts. MQTT OTA images are limited to 2 MiB.
 In Docker, mount a persistent volume and

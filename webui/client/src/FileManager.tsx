@@ -103,11 +103,12 @@ function FileSection({ kind }: { kind: FileKind }) {
     <div className="file-section-header">
       <div>
         <h2 id={`${inputId}-title`}>{title}</h2>
-        <p>{extension.toUpperCase()} files, up to 32 MiB</p>
+        <p>{kind === 'audio' ? 'MP3, OGG or WAV files, up to 32 MiB. OGG and WAV are converted to MP3.' : '.BIN files, up to 32 MiB'}</p>
       </div>
       <Button component="label" variant="outlined" disabled={busy}>
         {busy && !selected && !renaming ? 'Uploading…' : 'Upload'}
-        <input hidden type="file" accept={extension} onChange={upload} aria-label={`Upload ${title.toLowerCase()}`} />
+        <input hidden type="file" accept={kind === 'audio' ? '.mp3,.ogg,.wav' : extension}
+          onChange={upload} aria-label={`Upload ${title.toLowerCase()}`} />
       </Button>
     </div>
     {listError && <Alert severity="error">{listError}</Alert>}

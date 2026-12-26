@@ -6,6 +6,38 @@ import { HostedFilePicker } from './HostedFilePicker';
 
 afterEach(() => jest.restoreAllMocks());
 
+test.each(['ogg', 'wav'])('uploads %s and lists the converted MP3 returned by the server', async extension => {
+  let uploaded = false;
+  const converted = { name: 'bell.mp3', url: 'server-file:bell', id: 'server-file:bell' };
+  const fetchMock = jest.spyOn(global, 'fetch').mockImplementation(async (url, options) => {
+    if (options?.method === 'POST') {
+      expect(((options.body as FormData).get('file') as File).name).toBe(`bell.${extension}`);
+      uploaded = true;
+      return { ok: true, json: async () => converted } as Response;
+    }
+    return { ok: true, json: async () => uploaded && String(url).endsWith('/audio') ? [converted] : [] } as Response;
+  });
+  render(<FileManager />);
+  const input = screen.getByLabelText('Upload sound files');
+  expect(input).toHaveAttribute('accept', '.mp3,.ogg,.wav');
+  fireEvent.change(input, { target: { files: [new File(['audio'], `bell.${extension}`)] } });
+  expect(await screen.findByRole('button', { name: 'Delete bell.mp3' })).toBeInTheDocument();
+  expect(screen.queryByText(`bell.${extension}`)).not.toBeInTheDocument();
+  expect(fetchMock).toHaveBeenCalledWith('/api/v1/files/audio', expect.objectContaining({ method: 'POST' }));
+});
+
+test('reports conversion failure without adding a source file to the library', async () => {
+  jest.spyOn(global, 'fetch').mockImplementation(async (url, options) => options?.method === 'POST'
+    ? { ok: false, status: 422, json: async () => ({ error: 'Could not convert audio to MP3' }) } as Response
+    : { ok: true, json: async () => [] } as Response);
+  render(<FileManager />);
+  fireEvent.change(screen.getByLabelText('Upload sound files'), {
+    target: { files: [new File(['invalid'], 'broken.wav')] }
+  });
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not convert audio to MP3');
+  expect(screen.queryByRole('button', { name: 'Delete broken.wav' })).not.toBeInTheDocument();
+});
+
 test('manages hosted files independently of device availability', async () => {
   const sound = { name: 'sound.mp3', url: 'server-file:sound', id: 'server-file:sound' };
   const firmware = { name: 'train.bin', url: 'server-file:train', id: 'server-file:train' };
