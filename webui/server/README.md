@@ -18,6 +18,12 @@ and `PORT` at these defaults when using this development setup. Configure MQTT
 and hosted files in `server/.env` as described below. Dependency or development
 configuration changes require restarting `npm start`.
 
+The dashboard URL records the Files/Devices view (`page=files`), device
+category (`category=train`, `station`, `turnout`, or `other`), and name search
+(`search`). Use a device's **Share link** to open that device by its exact ID
+(`device`); the link works for trains and other device categories. Selecting
+another category or editing the search exits the individual-device view.
+
 # Web server deployment
 
 The server listens on `127.0.0.1:3001` by default. Put it behind a reverse

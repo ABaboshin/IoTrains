@@ -7,14 +7,27 @@ import { TurnoutControl } from './TurnoutControl';
 import { LightControl } from './LightControl';
 import { OTAControl } from './OTAControl';
 
-type CategoryFilter = 'all' | 'other' | DeviceCategory;
+export type CategoryFilter = 'all' | 'other' | DeviceCategory;
 const categories = [DeviceCategory.Train, DeviceCategory.Station, DeviceCategory.Turnout];
+export function isCategoryFilter(value: string | null): value is CategoryFilter {
+  return value === 'all' || value === 'other' || categories.some(category => category === value);
+}
 
-export default function DevicesList() {
+type Props = {
+  category: CategoryFilter;
+  search: string;
+  deviceId: string;
+  onCategoryChange: (value: CategoryFilter) => void;
+  onSearchChange: (value: string) => void;
+  onShowAll: () => void;
+  deviceUrl: (id: string) => URL;
+  onOpenDevice: (id: string) => void;
+};
+
+export default function DevicesList({ category, search, deviceId, onCategoryChange, onSearchChange, onShowAll, deviceUrl, onOpenDevice }: Props) {
   const [rows, setRows] = useState<DeviceInfo[]>([]);
   const [error, setError] = useState('');
-  const [category, setCategory] = useState<CategoryFilter>('all');
-  const [search, setSearch] = useState('');
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -23,7 +36,7 @@ export default function DevicesList() {
         const response = await fetch('/api/v1/device');
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data: DeviceInfo[] = await response.json();
-        if (active) { setRows(data); setError(''); }
+        if (active) { setRows(data); setError(''); setLoaded(true); }
       } catch {
         if (active) setError('Could not refresh device availability.');
       }
@@ -39,7 +52,8 @@ export default function DevicesList() {
     const deviceCategory = row.device.category;
     const matchesCategory = category === 'all' ||
       (category === 'other' ? !deviceCategory || !categories.includes(deviceCategory) : deviceCategory === category);
-    return matchesCategory && row.device.id.toLocaleLowerCase().includes(query);
+    return deviceId ? row.device.id === deviceId :
+      matchesCategory && row.device.id.toLocaleLowerCase().includes(query);
   }).sort((a, b) => Number(b.online) - Number(a.online) ||
     a.device.id.localeCompare(b.device.id, undefined, { sensitivity: 'base', numeric: true }));
 
@@ -58,7 +72,7 @@ export default function DevicesList() {
     </div>
     <div className="section-heading"><h2>Devices</h2><p>Controls update as devices report in</p></div>
     <div className="device-filters">
-      <Tabs value={category} onChange={(_, value: CategoryFilter) => setCategory(value)}
+      <Tabs value={category} onChange={(_, value: CategoryFilter) => onCategoryChange(value)}
         variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile aria-label="Device category"
         className="category-tabs">
         <Tab value="all" label="All" id="category-all" aria-controls="devices-panel" />
@@ -68,12 +82,17 @@ export default function DevicesList() {
         <Tab value="other" label="Other" id="category-other" aria-controls="devices-panel" />
       </Tabs>
       <TextField className="device-search" label="Search by name" type="search" size="small"
-        value={search} onChange={event => setSearch(event.target.value)} />
+        value={search} onChange={event => onSearchChange(event.target.value)} />
     </div>
+    {deviceId && <div className="selected-device">
+      <span>Showing device: <strong>{deviceId}</strong></span>
+      <button type="button" onClick={onShowAll}>Show all devices</button>
+    </div>}
     {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
     <div role="tabpanel" id="devices-panel" aria-labelledby={`category-${category}`}>
-    {!rows.length && !error && <div className="empty-state"><strong>No devices yet</strong>Devices will appear here when they connect to your railway.</div>}
-    {rows.length > 0 && !visibleRows.length && <div className="empty-state"><strong>No matching devices</strong>Try another category or search.</div>}
+    {loaded && !error && deviceId && !visibleRows.length && <div className="empty-state"><strong>Device not found</strong>The requested device has not been discovered.</div>}
+    {loaded && !deviceId && !rows.length && !error && <div className="empty-state"><strong>No devices yet</strong>Devices will appear here when they connect to your railway.</div>}
+    {!deviceId && rows.length > 0 && !visibleRows.length && <div className="empty-state"><strong>No matching devices</strong>Try another category or search.</div>}
     <div className="device-grid">
       {visibleRows.map(row => {
         const has = (type: CapabilityType) => row.device.capabilities.some(cap => cap.type === type);
@@ -96,7 +115,15 @@ export default function DevicesList() {
               </span>
               <div><div className="device-title">{row.device.id}</div><div className="device-subtitle">{types}</div></div>
             </div>
-            <span className={`device-status${row.online ? '' : ' offline'}`}><span className="status-dot" />{row.online ? 'Online' : 'Offline'}</span>
+            <div className="device-header-actions">
+              <span className={`device-status${row.online ? '' : ' offline'}`}><span className="status-dot" />{row.online ? 'Online' : 'Offline'}</span>
+              <a href={deviceUrl(row.device.id).href} aria-label={`Link to ${row.device.id}`} title="Open or copy link to this device"
+                onClick={event => {
+                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  onOpenDevice(row.device.id);
+                }}>Share link</a>
+            </div>
           </div>
           {row.lastSeen > 0 && <div className="device-last-seen">Last seen {new Date(row.lastSeen).toLocaleString()}</div>}
           <fieldset className="device-controls" disabled={!row.online}>

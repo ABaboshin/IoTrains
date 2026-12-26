@@ -1,7 +1,7 @@
 import './App.css';
-import DevicesList from "./DevicesList";
+import DevicesList, { CategoryFilter, isCategoryFilter } from "./DevicesList";
 import FileManager from './FileManager';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 
 const theme = createTheme({
@@ -14,7 +14,41 @@ const theme = createTheme({
 });
 
 function App() {
-  const [page, setPage] = useState<'devices' | 'files'>('devices');
+  const [locationSearch, setLocationSearch] = useState(window.location.search);
+  useEffect(() => {
+    const onPopState = () => setLocationSearch(window.location.search);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const params = new URLSearchParams(locationSearch);
+  const page = params.get('page') === 'files' ? 'files' : 'devices';
+  const categoryParam = params.get('category');
+  const category: CategoryFilter = isCategoryFilter(categoryParam) ? categoryParam : 'all';
+  const search = params.get('search') ?? '';
+  const deviceId = params.get('device') || '';
+
+  function navigate(url: URL, replace = false) {
+    if (url.href === window.location.href) return;
+    if (replace) window.history.replaceState(null, '', url.href);
+    else window.history.pushState(null, '', url.href);
+    setLocationSearch(url.search);
+  }
+  function updateUrl(changes: Record<string, string | null>, replace = false) {
+    const url = new URL(window.location.href);
+    Object.entries(changes).forEach(([key, value]) => {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    });
+    navigate(url, replace);
+  }
+  function deviceUrl(id: string) {
+    const url = new URL(window.location.href);
+    ['page', 'category', 'search'].forEach(key => url.searchParams.delete(key));
+    url.searchParams.set('device', id);
+    url.hash = '';
+    return url;
+  }
   return (
     <ThemeProvider theme={theme}>
       <div className="app-shell">
@@ -30,14 +64,18 @@ function App() {
             </div>
             <nav className="main-navigation" aria-label="Main navigation">
               <button type="button" aria-current={page === 'devices' ? 'page' : undefined}
-                onClick={() => setPage('devices')}>Devices</button>
+                onClick={() => updateUrl({ page: null })}>Devices</button>
               <button type="button" aria-current={page === 'files' ? 'page' : undefined}
-                onClick={() => setPage('files')}>Files</button>
+                onClick={() => updateUrl({ page: 'files' })}>Files</button>
             </nav>
           </div>
         </header>
         <main className="page">
-          <div hidden={page !== 'devices'}><DevicesList /></div>
+          <div hidden={page !== 'devices'}><DevicesList category={category} search={search} deviceId={deviceId}
+            onCategoryChange={value => updateUrl({ category: value === 'all' ? null : value, device: null })}
+            onSearchChange={value => updateUrl({ search: value, device: null }, true)}
+            onShowAll={() => updateUrl({ device: null, category: null, search: null })}
+            deviceUrl={deviceUrl} onOpenDevice={id => navigate(deviceUrl(id))} /></div>
           {page === 'files' && <FileManager />}
         </main>
       </div>

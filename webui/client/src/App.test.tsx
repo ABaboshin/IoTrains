@@ -1,7 +1,10 @@
 import React from 'react';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import App from './App';
 import { CapabilityType, DeviceCategory } from 'common';
+
+beforeEach(() => window.history.replaceState(null, '', '/'));
+afterEach(() => jest.restoreAllMocks());
 
 test('renders discovered devices', async () => {
   const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
@@ -123,4 +126,83 @@ test('reorders devices when availability changes on refresh', async () => {
   unmount();
   jest.useRealTimers();
   jest.restoreAllMocks();
+});
+
+test('restores URL filters, updates the URL, and follows browser history', async () => {
+  window.history.replaceState(null, '', '/?category=train&search=Alpha&extra=keep');
+  jest.spyOn(global, 'fetch').mockResolvedValue({
+    ok: true, json: async () => [
+      { device: { id: 'Alpha Train', category: DeviceCategory.Train, capabilities: [] }, online: true, lastSeen: 0 },
+      { device: { id: 'Alpha Station', category: DeviceCategory.Station, capabilities: [] }, online: true, lastSeen: 0 }
+    ]
+  } as Response);
+  const { unmount } = render(<App />);
+  expect(await screen.findByRole('article', { name: 'Alpha Train' })).toBeInTheDocument();
+  expect(screen.queryByRole('article', { name: 'Alpha Station' })).not.toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: 'Trains' })).toHaveAttribute('aria-selected', 'true');
+  expect(screen.getByRole('searchbox', { name: 'Search by name' })).toHaveValue('Alpha');
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search by name' }), { target: { value: 'Alpha & 1' } });
+  expect(new URLSearchParams(window.location.search).get('search')).toBe('Alpha & 1');
+  fireEvent.click(screen.getByRole('tab', { name: 'Stations' }));
+  expect(new URLSearchParams(window.location.search).get('category')).toBe('station');
+  fireEvent.click(screen.getByRole('button', { name: 'Files' }));
+  expect(new URLSearchParams(window.location.search).get('page')).toBe('files');
+  expect(new URLSearchParams(window.location.search).get('extra')).toBe('keep');
+  await act(async () => { window.history.back(); });
+  await waitFor(() => expect(screen.getByRole('tab', { name: 'Stations' })).toHaveAttribute('aria-selected', 'true'));
+  expect(new URLSearchParams(window.location.search).get('page')).toBeNull();
+  await act(async () => { window.history.forward(); });
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Files.' })).toBeInTheDocument());
+  unmount();
+  render(<App />);
+  await act(async () => {});
+  expect(screen.getByRole('heading', { name: 'Files.' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Devices' }));
+  expect(screen.getByRole('tab', { name: 'Stations' })).toHaveAttribute('aria-selected', 'true');
+  expect(screen.getByRole('searchbox', { name: 'Search by name' })).toHaveValue('Alpha & 1');
+});
+
+test('device links open an exact device independently of current filters', async () => {
+  window.history.replaceState(null, '', '/?category=train&search=City&other=keep');
+  const id = 'City & 1';
+  jest.spyOn(global, 'fetch').mockResolvedValue({
+    ok: true, json: async () => [
+      { device: { id, category: DeviceCategory.Train, capabilities: [] }, online: true, lastSeen: 0 },
+      { device: { id: 'City & 10', category: DeviceCategory.Train, capabilities: [] }, online: true, lastSeen: 0 }
+    ]
+  } as Response);
+  const { unmount } = render(<App />);
+  const card = await screen.findByRole('article', { name: id });
+  const link = within(card).getByRole('link', { name: `Link to ${id}` });
+  const url = new URL(link.getAttribute('href')!);
+  expect(url.searchParams.get('device')).toBe(id);
+  expect(url.searchParams.get('category')).toBeNull();
+  expect(url.searchParams.get('search')).toBeNull();
+  expect(url.searchParams.get('other')).toBe('keep');
+  fireEvent.click(link);
+  expect(new URLSearchParams(window.location.search).get('device')).toBe(id);
+  expect(screen.getByRole('article', { name: id })).toBeInTheDocument();
+  expect(screen.queryByRole('article', { name: 'City & 10' })).not.toBeInTheDocument();
+  unmount();
+  render(<App />);
+  expect(await screen.findByRole('article', { name: id })).toBeInTheDocument();
+  expect(screen.queryByRole('article', { name: 'City & 10' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Show all devices' }));
+  expect(new URLSearchParams(window.location.search).get('device')).toBeNull();
+  expect(screen.getByRole('article', { name: 'City & 10' })).toBeInTheDocument();
+});
+
+test('loads shared device URLs, reports missing devices, and clears selection when filtering', async () => {
+  window.history.replaceState(null, '', '/?device=missing&category=unknown');
+  jest.spyOn(global, 'fetch').mockResolvedValue({
+    ok: true, json: async () => [
+      { device: { id: 'train', category: DeviceCategory.Train, capabilities: [] }, online: false, lastSeen: 0 }
+    ]
+  } as Response);
+  render(<App />);
+  expect(await screen.findByText('Device not found')).toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: 'All' })).toHaveAttribute('aria-selected', 'true');
+  fireEvent.click(screen.getByRole('tab', { name: 'Trains' }));
+  expect(new URLSearchParams(window.location.search).get('device')).toBeNull();
+  expect(screen.getByRole('article', { name: 'train' })).toBeInTheDocument();
 });
