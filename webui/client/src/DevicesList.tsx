@@ -1,15 +1,20 @@
-import { CapabilityType, DeviceInfo } from 'common';
+import { CapabilityType, DeviceCategory, DeviceInfo } from 'common';
 import { useEffect, useState } from 'react';
 import { TrainControl } from './TrainControl';
-import { Alert } from '@mui/material';
+import { Alert, Tab, Tabs, TextField } from '@mui/material';
 import { MP3Control } from './MP3Control';
 import { TurnoutControl } from './TurnoutControl';
 import { LightControl } from './LightControl';
 import { OTAControl } from './OTAControl';
 
+type CategoryFilter = 'all' | 'other' | DeviceCategory;
+const categories = [DeviceCategory.Train, DeviceCategory.Station, DeviceCategory.Turnout];
+
 export default function DevicesList() {
   const [rows, setRows] = useState<DeviceInfo[]>([]);
   const [error, setError] = useState('');
+  const [category, setCategory] = useState<CategoryFilter>('all');
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -29,6 +34,15 @@ export default function DevicesList() {
   }, []);
 
   const online = rows.filter(row => row.online).length;
+  const query = search.trim().toLocaleLowerCase();
+  const visibleRows = rows.filter(row => {
+    const deviceCategory = row.device.category;
+    const matchesCategory = category === 'all' ||
+      (category === 'other' ? !deviceCategory || !categories.includes(deviceCategory) : deviceCategory === category);
+    return matchesCategory && row.device.id.toLocaleLowerCase().includes(query);
+  }).sort((a, b) => Number(b.online) - Number(a.online) ||
+    a.device.id.localeCompare(b.device.id, undefined, { sensitivity: 'base', numeric: true }));
+
   return (<>
     <div className="page-heading">
       <div>
@@ -43,18 +57,35 @@ export default function DevicesList() {
       </div>
     </div>
     <div className="section-heading"><h2>Devices</h2><p>Controls update as devices report in</p></div>
+    <div className="device-filters">
+      <Tabs value={category} onChange={(_, value: CategoryFilter) => setCategory(value)}
+        variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile aria-label="Device category"
+        className="category-tabs">
+        <Tab value="all" label="All" id="category-all" aria-controls="devices-panel" />
+        <Tab value={DeviceCategory.Train} label="Trains" id="category-train" aria-controls="devices-panel" />
+        <Tab value={DeviceCategory.Station} label="Stations" id="category-station" aria-controls="devices-panel" />
+        <Tab value={DeviceCategory.Turnout} label="Turnouts" id="category-turnout" aria-controls="devices-panel" />
+        <Tab value="other" label="Other" id="category-other" aria-controls="devices-panel" />
+      </Tabs>
+      <TextField className="device-search" label="Search by name" type="search" size="small"
+        value={search} onChange={event => setSearch(event.target.value)} />
+    </div>
     {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+    <div role="tabpanel" id="devices-panel" aria-labelledby={`category-${category}`}>
     {!rows.length && !error && <div className="empty-state"><strong>No devices yet</strong>Devices will appear here when they connect to your railway.</div>}
+    {rows.length > 0 && !visibleRows.length && <div className="empty-state"><strong>No matching devices</strong>Try another category or search.</div>}
     <div className="device-grid">
-      {rows.map(row => {
+      {visibleRows.map(row => {
         const has = (type: CapabilityType) => row.device.capabilities.some(cap => cap.type === type);
-        const types = [
+        const category = row.device.category;
+        const types = Array.from(new Set([
+          category && (category[0].toUpperCase() + category.slice(1)),
           has(CapabilityType.Train) && 'Train',
           has(CapabilityType.Turnout) && 'Turnout',
           has(CapabilityType.Switch) && 'Switch',
           has(CapabilityType.Player) && 'Sound',
           has(CapabilityType.Light) && 'Lights'
-        ].filter(Boolean).join(' / ') || 'Device';
+        ].filter(Boolean))).join(' / ') || 'Device';
         return <article className="device-card" key={row.device.id} aria-label={row.device.id}>
           <div className="device-header">
             <div className="device-identity">
@@ -77,6 +108,7 @@ export default function DevicesList() {
           </fieldset>
         </article>;
       })}
+    </div>
     </div>
     <div className="page-footer">IOTRAINS &nbsp; / &nbsp; YOUR RAILWAY CONTROL DESK</div>
   </>);

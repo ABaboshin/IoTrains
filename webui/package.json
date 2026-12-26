@@ -7,7 +7,9 @@
   "scripts": {
     "build": "npm install && cd common && npm install && npm run build && cd .. && cd client && npm install && npm run build && cd .. && cd server && npm install && npm run build",
     "build:docker": "docker build -t ababoshin/iotrains .",
-    "start": "concurrently --kill-others --names server,client \"npm --prefix server run start-dev\" \"npm --prefix client start\""
+    "start": "npm --prefix common run build && concurrently --kill-others --names common,server,client \"npm run watch:common\" \"npm --prefix server run start-dev\" \"npm run watch:client\"",
+    "watch:common": "tsc -b common --watch --preserveWatchOutput",
+    "watch:client": "nodemon --watch common/index.js --ext js --exec \"npm --prefix client start\""
   },
   "devDependencies": {
     "@types/node": "18.14.0",

@@ -81,6 +81,13 @@ client.on("message", (topic, message) => {
       if (!validTopicId(cu.id) || topic !== `${reportQueue}/${cu.id}` ||
           cu.devices.some(device => !validTopicId(device.id)))
         throw new Error("Invalid report ID");
+      const categories = new Map<string, Device["category"]>();
+      for (const device of cu.devices) {
+        const category = categories.get(device.id);
+        if (category && device.category && category !== device.category)
+          throw new Error("Conflicting device categories");
+        if (device.category) categories.set(device.id, device.category);
+      }
       units.set(cu.id, cu);
       lastSeen.set(cu.id, Date.now());
     } else if (topic.startsWith(`${stateQueue}/`)) {
@@ -140,7 +147,10 @@ app.get("/api/v1/device", (req, res) => {
     const combined = new Map<string, Device>();
     for (const device of unit.devices) {
       const existing = combined.get(device.id);
-      if (existing) existing.capabilities.push(...device.capabilities);
+      if (existing) {
+        existing.capabilities.push(...device.capabilities);
+        if (!existing.category && device.category) existing.category = device.category;
+      }
       else combined.set(device.id, { ...device, capabilities: [...device.capabilities] });
     }
     return Array.from(combined.values()).map(device => ({

@@ -6,7 +6,7 @@ Run `npm install` and `npm start`. The simulator connects to
 topic identifiers when running multiple instances. Use the same broker as the
 web server and configure the broker ACLs described in the server README.
 
-The simulated motor, lights and sound accept commands and send state and
+The simulated device reports category `train`. Its motor, lights and sound accept commands and send state and
 acknowledgements. Set `AUDIO_DIRECTORY` to a local directory of `.mp3` files to
 advertise those filenames as train files (the default `sounds` directory is
 empty). The simulator applies the firmware's filename and 16-file catalog

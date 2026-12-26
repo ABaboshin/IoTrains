@@ -3,6 +3,7 @@
 
 Turnout::Turnout(const std::string &id, std::uint8_t pin1, std::uint8_t pin2) : BaseDevice(id), sw1("built-in", pin1), sw2("built-in", pin2)
 {
+  category = railschema::DeviceCategory::TURNOUT;
   railschema::Capability cap;
   cap.id = "turnout";
   cap.operations = {railschema::Function::TURNOUT_POS1, railschema::Function::TURNOUT_POS2};

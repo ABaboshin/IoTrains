@@ -23,6 +23,24 @@ int main()
   assert(parsedCapability.operations.size() == 2);
   assert(parsedCapability.parameters.speed->maximum == 100);
 
+  for (const auto category : {DeviceCategory::TRAIN, DeviceCategory::STATION, DeviceCategory::TURNOUT})
+  {
+    Device device;
+    device.id = "example";
+    device.category = category;
+    json serialized;
+    to_json(serialized, device);
+    Device parsedDevice;
+    from_json(serialized, parsedDevice);
+    assert(parsedDevice.category == category);
+  }
+  Device legacyDevice;
+  from_json(json::parse(R"({"id":"legacy","capabilities":[]})"), legacyDevice);
+  assert(!legacyDevice.category);
+  json legacyJson;
+  to_json(legacyJson, legacyDevice);
+  assert(legacyJson.at("category").is_null());
+
   auto command = from_json<Command>(json::parse(
       R"({"discriminator":"Command","function":"turnout_pos1"})"));
   assert(command && command->function == Function::TURNOUT_POS1);

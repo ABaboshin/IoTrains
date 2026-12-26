@@ -18,6 +18,7 @@ drv(fwdPin, revPin, 2, 3),
 #endif
 fwdLed("built-in", fwdLedPin), revLed("built-in", revLedPin)
 {
+  category = railschema::DeviceCategory::TRAIN;
   railschema::Capability trainCapability;
   trainCapability.id = "motor";
   trainCapability.operations = {railschema::Function::MOVE_FORWARD, railschema::Function::MOVE_BACKWARD, railschema::Function::BREAK};

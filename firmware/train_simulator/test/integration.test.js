@@ -142,6 +142,7 @@ test("web server discovers and controls a real MQTT train simulator", { timeout:
     return devices.some(info => info.device.id === "test-train" && info.online);
   });
   const devices = await (await fetch(`${base}/api/v1/device`)).json();
+  assert.equal(devices[0].device.category, "train");
   assert.deepEqual(devices[0].device.capabilities.find(capability => capability.id === "sound").parameters.soundIds,
     ["whistle.mp3"]);
   const command = body => fetch(`${base}/api/v1/device/test-train`, {

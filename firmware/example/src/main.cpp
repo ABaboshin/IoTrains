@@ -37,7 +37,7 @@ void setup()
 
   train->id = "train1";
   train->functions = functions;
-  train->type = railschema::DeviceType::TRAIN;
+  train->category = railschema::DeviceCategory::TRAIN;
 
   cu.devices.push_back(train);
 

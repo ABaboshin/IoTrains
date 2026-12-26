@@ -1,9 +1,10 @@
 // To parse this data:
 //
-//   import { Convert, Function, CapabilityType, ControlUnit, DeviceInfo, State, Acknowledgement, TrainState, EventType, Event, TrainCommand, Mp3Command, LightCommand, OtaCommand } from "./file";
+//   import { Convert, Function, CapabilityType, DeviceCategory, ControlUnit, DeviceInfo, State, Acknowledgement, TrainState, EventType, Event, TrainCommand, Mp3Command, LightCommand, OtaCommand } from "./file";
 //
 //   const function = Convert.toFunction(json);
 //   const capabilityType = Convert.toCapabilityType(json);
+//   const deviceCategory = Convert.toDeviceCategory(json);
 //   const controlUnit = Convert.toControlUnit(json);
 //   const deviceInfo = Convert.toDeviceInfo(json);
 //   const state = Convert.toState(json);
@@ -27,6 +28,7 @@ export interface ControlUnit{
 
 export interface Device{
     capabilities: Capability[];
+    category?:    DeviceCategory | null;
     id:           string;
     [property: string]: any;
 }
@@ -77,6 +79,12 @@ export enum CapabilityType {
     Player = "player",
     StopPlay = "stop_play",
     Switch = "switch",
+    Train = "train",
+    Turnout = "turnout",
+}
+
+export enum DeviceCategory {
+    Station = "station",
     Train = "train",
     Turnout = "turnout",
 }
@@ -177,6 +185,14 @@ export class Convert {
 
     public static capabilityTypeToJson(value: CapabilityType): string {
         return JSON.stringify(uncast(value, r("CapabilityType")), null, 2);
+    }
+
+    public static toDeviceCategory(json: string): DeviceCategory {
+        return cast(JSON.parse(json), r("DeviceCategory"));
+    }
+
+    public static deviceCategoryToJson(value: DeviceCategory): string {
+        return JSON.stringify(uncast(value, r("DeviceCategory")), null, 2);
     }
 
     public static toControlUnit(json: string): ControlUnit {
@@ -427,6 +443,7 @@ const typeMap: any = {
     ], "any"),
     "Device": o([
         { json: "capabilities", js: "capabilities", typ: a(r("Capability")) },
+        { json: "category", js: "category", typ: u(undefined, u(r("DeviceCategory"), null)) },
         { json: "id", js: "id", typ: "" },
     ], "any"),
     "Capability": o([
@@ -516,6 +533,11 @@ const typeMap: any = {
         "player",
         "stop_play",
         "switch",
+        "train",
+        "turnout",
+    ],
+    "DeviceCategory": [
+        "station",
         "train",
         "turnout",
     ],

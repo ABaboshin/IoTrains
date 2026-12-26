@@ -1,10 +1,11 @@
 "use strict";
 // To parse this data:
 //
-//   import { Convert, Function, CapabilityType, ControlUnit, DeviceInfo, State, Acknowledgement, TrainState, EventType, Event, TrainCommand, Mp3Command, LightCommand, OtaCommand } from "./file";
+//   import { Convert, Function, CapabilityType, DeviceCategory, ControlUnit, DeviceInfo, State, Acknowledgement, TrainState, EventType, Event, TrainCommand, Mp3Command, LightCommand, OtaCommand } from "./file";
 //
 //   const function = Convert.toFunction(json);
 //   const capabilityType = Convert.toCapabilityType(json);
+//   const deviceCategory = Convert.toDeviceCategory(json);
 //   const controlUnit = Convert.toControlUnit(json);
 //   const deviceInfo = Convert.toDeviceInfo(json);
 //   const state = Convert.toState(json);
@@ -20,7 +21,7 @@
 // These functions will throw an error if the JSON doesn't
 // match the expected interface, even if the JSON is valid.
 exports.__esModule = true;
-exports.Convert = exports.EventType = exports.Direction = exports.CapabilityType = exports.Function = void 0;
+exports.Convert = exports.EventType = exports.Direction = exports.DeviceCategory = exports.CapabilityType = exports.Function = void 0;
 var Function;
 (function (Function) {
     Function["Break"] = "break";
@@ -48,6 +49,12 @@ var CapabilityType;
     CapabilityType["Train"] = "train";
     CapabilityType["Turnout"] = "turnout";
 })(CapabilityType = exports.CapabilityType || (exports.CapabilityType = {}));
+var DeviceCategory;
+(function (DeviceCategory) {
+    DeviceCategory["Station"] = "station";
+    DeviceCategory["Train"] = "train";
+    DeviceCategory["Turnout"] = "turnout";
+})(DeviceCategory = exports.DeviceCategory || (exports.DeviceCategory = {}));
 var Direction;
 (function (Direction) {
     Direction["Backward"] = "backward";
@@ -74,6 +81,12 @@ var Convert = /** @class */ (function () {
     };
     Convert.capabilityTypeToJson = function (value) {
         return JSON.stringify(uncast(value, r("CapabilityType")), null, 2);
+    };
+    Convert.toDeviceCategory = function (json) {
+        return cast(JSON.parse(json), r("DeviceCategory"));
+    };
+    Convert.deviceCategoryToJson = function (value) {
+        return JSON.stringify(uncast(value, r("DeviceCategory")), null, 2);
     };
     Convert.toControlUnit = function (json) {
         return cast(JSON.parse(json), r("ControlUnit"));
@@ -303,6 +316,7 @@ var typeMap = {
     ], "any"),
     "Device": o([
         { json: "capabilities", js: "capabilities", typ: a(r("Capability")) },
+        { json: "category", js: "category", typ: u(undefined, u(r("DeviceCategory"), null)) },
         { json: "id", js: "id", typ: "" },
     ], "any"),
     "Capability": o([
@@ -392,6 +406,11 @@ var typeMap = {
         "player",
         "stop_play",
         "switch",
+        "train",
+        "turnout",
+    ],
+    "DeviceCategory": [
+        "station",
         "train",
         "turnout",
     ],

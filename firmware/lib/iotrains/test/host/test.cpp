@@ -17,12 +17,22 @@ std::shared_ptr<railschema::State> OTA::ProcessCommand(std::shared_ptr<railschem
 std::shared_ptr<railschema::Event> OTA::Loop() { return nullptr; }
 void OTA::DefaultAction() {}
 
+class Station : public BaseDevice
+{
+public:
+  Station() : BaseDevice("station") { category = railschema::DeviceCategory::STATION; }
+  std::shared_ptr<railschema::State> ProcessCommand(std::shared_ptr<railschema::Command>) override { return nullptr; }
+  std::shared_ptr<railschema::Event> Loop() override { return nullptr; }
+};
+
 int main()
 {
   auto train = std::make_shared<Train>("train", 1, 2, 3, 4);
   ControlUnit unit("ssid", "password", "broker", "unit", "user", "password", 5000);
   assert(unit.id == "unit");
   unit.devices.push_back(train);
+  unit.devices.push_back(std::make_shared<Station>());
+  unit.devices.push_back(std::make_shared<Turnout>("turnout", 6, 7));
   fakeMotor = 100;
   unit.Setup();
   assert(fakeMotor == 0);
@@ -32,6 +42,11 @@ int main()
   unit.Loop();
   auto &mqtt = *PubSubClient::instance;
   assert(mqtt.online && mqtt.messages.back().topic == "report/unit");
+  const auto report = nlohmann::json::parse(mqtt.messages.back().payload);
+  assert(report.at("devices")[0].at("category") == "train");
+  assert(report.at("devices")[1].at("category") == "station");
+  assert(report.at("devices")[2].at("category") == "turnout");
+  assert(report.at("devices")[3].at("category").is_null());
   const auto beforeInvalid = mqtt.messages.size();
   mqtt.send("train", R"({"commandId":"zzzzzzzz-1234-1234-1234-123456789abc","capabilityId":"motor","discriminator":"TrainCommand","function":"move_forward","speed":50})");
   assert(fakeMotor == 0 && mqtt.messages.size() == beforeInvalid);
@@ -93,6 +108,7 @@ int main()
   assert(sw.capabilities.size() == 1);
   assert(sw.capabilities[0].type == railschema::CapabilityType::SWITCH);
   Turnout turnout("turnout", 6, 7);
+  assert(turnout.category == railschema::DeviceCategory::TURNOUT);
   auto unsupported = std::make_shared<railschema::Command>();
   unsupported->function = railschema::Function::ON;
   assert(!turnout.ProcessCommand(unsupported)->ok);

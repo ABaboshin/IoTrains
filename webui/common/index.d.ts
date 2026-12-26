@@ -5,6 +5,7 @@ export interface ControlUnit {
 }
 export interface Device {
     capabilities: Capability[];
+    category?: DeviceCategory | null;
     id: string;
     [property: string]: any;
 }
@@ -50,6 +51,11 @@ export declare enum CapabilityType {
     Player = "player",
     StopPlay = "stop_play",
     Switch = "switch",
+    Train = "train",
+    Turnout = "turnout"
+}
+export declare enum DeviceCategory {
+    Station = "station",
     Train = "train",
     Turnout = "turnout"
 }
@@ -124,6 +130,8 @@ export declare class Convert {
     static functionToJson(value: Function): string;
     static toCapabilityType(json: string): CapabilityType;
     static capabilityTypeToJson(value: CapabilityType): string;
+    static toDeviceCategory(json: string): DeviceCategory;
+    static deviceCategoryToJson(value: DeviceCategory): string;
     static toControlUnit(json: string): ControlUnit;
     static controlUnitToJson(value: ControlUnit): string;
     static toDeviceInfo(json: string): DeviceInfo;

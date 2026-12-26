@@ -65,6 +65,7 @@ int main()
   StaticJsonDocument<3072> doc;
   assert(!deserializeJson(doc, mqtt.messages.back().payload));
   assert(doc["devices"][0]["id"] == "train");
+  assert(doc["devices"][0]["category"] == "train");
   assert(doc["devices"][0]["capabilities"].size() == 5);
   assert(doc["devices"][0]["capabilities"][0]["id"] == "motor");
   assert(doc["devices"][0]["capabilities"][0]["parameters"]["speed"]["maximum"] == 100);

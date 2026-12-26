@@ -1,5 +1,5 @@
 {
-  "ext": "ts,json,env",
+  "ext": "ts,js,json,env",
   "ignore": [
     ".git",
     "node_modules/**/node_modules",
@@ -10,6 +10,7 @@
   },
   "watch": [
     "src/",
+    "../common/index.js",
     ".env"
   ]
 }

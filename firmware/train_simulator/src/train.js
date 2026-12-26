@@ -45,7 +45,7 @@ function createSimulator(options = {}) {
     if (error) console.error(`Simulator publish failed on ${topic}:`, error.message);
   });
   const report = () => publish(`report/${controlId}`, {
-    id: controlId, devices: [{ id: deviceId, capabilities }]
+    id: controlId, devices: [{ id: deviceId, category: "train", capabilities }]
   });
   const interval = setInterval(() => {
     if (transfer && Date.now() - transfer.lastActivity >= 15000) transfer = null;

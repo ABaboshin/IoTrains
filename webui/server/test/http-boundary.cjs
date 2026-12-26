@@ -44,6 +44,7 @@ async function main() {
     }
     assert(response && devices?.[0]?.state, `Server or MQTT report not ready: ${output}`);
     assert.equal(devices[0].device.id, "train");
+    assert.equal(devices[0].device.category, "train");
     assert.equal(devices.length, 1);
     assert.equal(devices[0].device.capabilities.length, 3);
     assert.equal(devices[0].state.speed, 50);

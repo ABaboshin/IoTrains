@@ -6,6 +6,7 @@
 //
 //     Function data = nlohmann::json::parse(jsonString);
 //     CapabilityType data = nlohmann::json::parse(jsonString);
+//     DeviceCategory data = nlohmann::json::parse(jsonString);
 //     ControlUnit data = nlohmann::json::parse(jsonString);
 //     DeviceInfo data = nlohmann::json::parse(jsonString);
 //     State data = nlohmann::json::parse(jsonString);
@@ -135,6 +136,8 @@ namespace railschema {
         std::string value;
     };
 
+    enum class DeviceCategory : int { STATION, TRAIN, TURNOUT };
+
     class Device {
         public:
         std::string discriminator;
@@ -142,6 +145,7 @@ namespace railschema {
         virtual ~Device() = default;
 
         std::vector<Capability> capabilities;
+        std::optional<DeviceCategory> category;
         std::string id;
     };
 
@@ -324,6 +328,9 @@ namespace railschema {
     void from_json(const json & j, CapabilityType & x);
     void to_json(json & j, const CapabilityType & x);
 
+    void from_json(const json & j, DeviceCategory & x);
+    void to_json(json & j, const DeviceCategory & x);
+
     void from_json(const json & j, Direction & x);
     void to_json(json & j, const Direction & x);
 
@@ -375,12 +382,14 @@ namespace railschema {
 
     inline void from_json(const json & j, Device& x) {
         x.capabilities = j.at("capabilities").get<std::vector<Capability>>();
+        x.category = get_stack_optional<DeviceCategory>(j, "category");
         x.id = j.at("id").get<std::string>();
     }
 
     inline void to_json(json & j, const Device & x) {
         j = json::object();
         j["capabilities"] = x.capabilities;
+        j["category"] = x.category;
         j["id"] = x.id;
     }
 
@@ -607,6 +616,22 @@ namespace railschema {
             case CapabilityType::SWITCH: j = "switch"; break;
             case CapabilityType::TRAIN: j = "train"; break;
             case CapabilityType::TURNOUT: j = "turnout"; break;
+            default: throw std::runtime_error("This should not happen");
+        }
+    }
+
+    inline void from_json(const json & j, DeviceCategory & x) {
+        if (j == "station") x = DeviceCategory::STATION;
+        else if (j == "train") x = DeviceCategory::TRAIN;
+        else if (j == "turnout") x = DeviceCategory::TURNOUT;
+        else { throw std::runtime_error("Input JSON does not conform to schema!"); }
+    }
+
+    inline void to_json(json & j, const DeviceCategory & x) {
+        switch (x) {
+            case DeviceCategory::STATION: j = "station"; break;
+            case DeviceCategory::TRAIN: j = "train"; break;
+            case DeviceCategory::TURNOUT: j = "turnout"; break;
             default: throw std::runtime_error("This should not happen");
         }
     }

@@ -18,8 +18,10 @@ void setup()
   cu.id = STRINGIZE_VALUE_OF(NAME);
 
   std::shared_ptr<BaseDevice> rfid2 = std::make_shared<RFIDReader>("rfid2", 5, 22);
+  rfid2->category = railschema::DeviceCategory::STATION;
   cu.devices.push_back(rfid2);
   // std::shared_ptr<BaseDevice> rfid1 = std::make_shared<RFIDReader>("rfid1", 32, 22);
+  // rfid1->category = railschema::DeviceCategory::STATION;
   // cu.devices.push_back(rfid1);
 
   // std::shared_ptr<BaseDevice>

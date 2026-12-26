@@ -23,6 +23,7 @@ bool ControlUnit::send_report(void *argument)
   {
     railschema::Device d;
     d.capabilities = it->get()->capabilities;
+    d.category = it->get()->category;
     d.id = it->get()->id;
     cu.devices.push_back(d);
   }

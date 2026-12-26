@@ -5,6 +5,12 @@
     "id": {
       "type": "string"
     },
+    "category": {
+      "anyOf": [
+        { "$ref": "devicecategory.json" },
+        { "type": "null" }
+      ]
+    },
     "capabilities": {
       "type": "array",
       "items": {

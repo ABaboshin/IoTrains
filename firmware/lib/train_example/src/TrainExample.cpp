@@ -143,6 +143,7 @@ void TrainExample::report()
   doc["id"] = network.control_id;
   JsonObject device = doc.createNestedArray("devices").createNestedObject();
   device["id"] = network.device_id;
+  device["category"] = "train";
   JsonArray capabilities = device.createNestedArray("capabilities");
   for (const char *name : {"train", "light", "light", "player", "ota"})
   {

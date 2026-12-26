@@ -63,6 +63,11 @@ MQTT broker as described in the [server security guidance](../../webui/server/RE
 
 ## Local sounds
 
+Devices advertise a `category` of `train`, `station`, or `turnout` independently
+of their capabilities. The train examples and simulator report `train`.
+The field may be omitted or null for older or uncategorized devices.
+Multiple report entries for one device must not specify conflicting categories.
+
 At boot the first 16 eligible root files found are advertised in
 `capability.parameters.soundIds`; enumeration order is filesystem-dependent.
 Names must be 5–30 ASCII bytes, start with a character other than `.`, contain

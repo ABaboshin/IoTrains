@@ -8,6 +8,7 @@ class BaseDevice
 {
 public:
   std::vector<railschema::Capability> capabilities;
+  std::optional<railschema::DeviceCategory> category;
   std::string id;
 
   BaseDevice(const std::string& id): id(id) {}

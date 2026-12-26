@@ -5,12 +5,19 @@ const Ajv = require("ajv");
 
 const ajv = new Ajv({ strict: false });
 ajv.addMetaSchema(require("ajv/dist/refs/json-schema-draft-06.json"));
-for (const name of ["capabilitytype", "capability", "device", "function", "command", "state", "traincommand", "acknowledgement"]) {
+for (const name of ["capabilitytype", "capability", "devicecategory", "device", "function", "command", "state", "traincommand", "acknowledgement"]) {
   const schema = JSON.parse(fs.readFileSync(path.join(__dirname, "..", `${name}.json`), "utf8"));
   ajv.addSchema(schema, `${name}.json`);
 }
 
 const validDevice = ajv.getSchema("device.json");
+for (const category of ["train", "station", "turnout", null]) {
+  assert(validDevice({ id: "example", category, capabilities: [] }));
+}
+assert(validDevice({ id: "legacy", capabilities: [] }));
+for (const category of ["player", "", 1]) {
+  assert(!validDevice({ id: "invalid", category, capabilities: [] }));
+}
 assert(validDevice({
   id: "train",
   capabilities: [
