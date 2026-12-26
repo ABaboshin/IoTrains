@@ -1,6 +1,6 @@
 // To parse this data:
 //
-//   import { Convert, Function, CapabilityType, DeviceCategory, ControlUnit, DeviceInfo, State, Acknowledgement, TrainState, EventType, Event, TrainCommand, Mp3Command, LightCommand, OtaCommand } from "./file";
+//   import { Convert, Function, CapabilityType, DeviceCategory, ControlUnit, DeviceInfo, State, Acknowledgement, TrainState, EventType, Event, TrainCommand, Mp3Command, FileCommand, LightCommand, OtaCommand } from "./file";
 //
 //   const function = Convert.toFunction(json);
 //   const capabilityType = Convert.toCapabilityType(json);
@@ -14,6 +14,7 @@
 //   const event = Convert.toEvent(json);
 //   const trainCommand = Convert.toTrainCommand(json);
 //   const mp3Command = Convert.toMp3Command(json);
+//   const fileCommand = Convert.toFileCommand(json);
 //   const lightCommand = Convert.toLightCommand(json);
 //   const otaCommand = Convert.toOtaCommand(json);
 //
@@ -44,12 +45,15 @@ export interface Capability{
 
 export enum Function {
     Break = "break",
+    DeleteFile = "delete_file",
+    GetFile = "get_file",
     MoveBackward = "move_backward",
     MoveForward = "move_forward",
     Off = "off",
     On = "on",
     PlayID = "play_id",
     PlayURL = "play_url",
+    SaveFile = "save_file",
     StopPlay = "stop_play",
     TurnoutPos1 = "turnout_pos1",
     TurnoutPos2 = "turnout_pos2",
@@ -155,6 +159,12 @@ export interface TrainCommand extends Command {
 
 export interface Mp3Command extends Command {
     url: string;
+    [property: string]: any;
+}
+
+export interface FileCommand extends Command {
+    name: string;
+    url?: string;
     [property: string]: any;
 }
 
@@ -265,6 +275,14 @@ export class Convert {
 
     public static mp3CommandToJson(value: Mp3Command): string {
         return JSON.stringify(uncast(value, r("Mp3Command")), null, 2);
+    }
+
+    public static toFileCommand(json: string): FileCommand {
+        return cast(JSON.parse(json), r("FileCommand"));
+    }
+
+    public static fileCommandToJson(value: FileCommand): string {
+        return JSON.stringify(uncast(value, r("FileCommand")), null, 2);
     }
 
     public static toLightCommand(json: string): LightCommand {
@@ -505,6 +523,10 @@ const typeMap: any = {
     "Mp3Command": o([
         { json: "url", js: "url", typ: "" },
     ], "any"),
+    "FileCommand": o([
+        { json: "name", js: "name", typ: "" },
+        { json: "url", js: "url", typ: u(undefined, "") },
+    ], "any"),
     "LightCommand": o([
         { json: "name", js: "name", typ: "" },
     ], "any"),
@@ -513,12 +535,15 @@ const typeMap: any = {
     ], "any"),
     "Function": [
         "break",
+        "delete_file",
+        "get_file",
         "move_backward",
         "move_forward",
         "off",
         "on",
         "play_id",
         "play_url",
+        "save_file",
         "stop_play",
         "turnout_pos1",
         "turnout_pos2",

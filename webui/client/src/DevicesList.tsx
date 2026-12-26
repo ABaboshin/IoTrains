@@ -131,7 +131,7 @@ export default function DevicesList({ category, search, deviceId, onCategoryChan
             {has(CapabilityType.Turnout) && <section className="control-section"><div className="control-heading"><h3>Turnout</h3><span>Track position</span></div><TurnoutControl {...row} /></section>}
             {(has(CapabilityType.Light) || has(CapabilityType.Switch)) && <section className="control-section"><div className="control-heading"><h3>Lights & switches</h3><span>On / off</span></div><LightControl {...row} /></section>}
             {has(CapabilityType.Player) && <section className="control-section"><div className="control-heading"><h3>Sound</h3><span>Onboard & hosted audio</span></div><MP3Control {...row} /></section>}
-            {has(CapabilityType.Ota) && <section className="control-section"><div className="control-heading"><h3>Firmware update</h3><span>Device software</span></div><OTAControl {...row} /></section>}
+            {has(CapabilityType.Ota) && <details className="control-section foldable-section"><summary>Firmware update</summary><OTAControl {...row} /></details>}
           </fieldset>
         </article>;
       })}

@@ -5,7 +5,7 @@ const Ajv = require("ajv");
 
 const ajv = new Ajv({ strict: false });
 ajv.addMetaSchema(require("ajv/dist/refs/json-schema-draft-06.json"));
-for (const name of ["capabilitytype", "capability", "devicecategory", "device", "function", "command", "state", "traincommand", "acknowledgement"]) {
+for (const name of ["capabilitytype", "capability", "devicecategory", "device", "function", "command", "state", "traincommand", "filecommand", "acknowledgement"]) {
   const schema = JSON.parse(fs.readFileSync(path.join(__dirname, "..", `${name}.json`), "utf8"));
   ajv.addSchema(schema, `${name}.json`);
 }
@@ -60,3 +60,9 @@ const validAck = ajv.getSchema("acknowledgement.json");
 assert(validAck({ commandId: "12345678-1234-1234-1234-123456789abc", deviceId: "train", ok: true }));
 assert(!validAck({ commandId: "invalid", deviceId: "train", ok: true }));
 assert(!validAck({ commandId: "12345678-1234-1234-1234-123456789abc", ok: true }));
+
+const validFile = ajv.getSchema("filecommand.json");
+assert(validFile({ name: "whistle.mp3", url: "server-file:example" }));
+assert(!validFile({ name: "../whistle.mp3" }));
+assert(!validFile({ name: "a".repeat(27) + ".mp3" }));
+assert(!validFile({ name: "firmware.bin" }));

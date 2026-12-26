@@ -4,7 +4,7 @@ import { Command, Convert, ControlUnit, State, DeviceInfo, Device, Event, Capabi
 import { connect } from "mqtt";
 import { randomUUID } from "crypto";
 import { registerFileRoutes } from "./files";
-import { FileTransferError, loadFile, transferFile } from "./file-transfer";
+import { FileTransferError, loadFile, receiveFile, transferFile } from "./file-transfer";
 
 const PORT = Number(process.env.PORT ?? 3001);
 const HOST = process.env.HOST || "127.0.0.1";
@@ -46,7 +46,7 @@ let subscriptionsReady = false;
 client.on("connect", () => {
   console.log("connected");
   subscriptionsReady = false;
-  client.subscribe([`${reportQueue}/+`, `${stateQueue}/+`, `${eventQueue}/+`, `${ackQueue}/+`, `${availabilityPrefix}+`, "audioack/+", "firmwareack/+"], (error, granted) => {
+  client.subscribe([`${reportQueue}/+`, `${stateQueue}/+`, `${eventQueue}/+`, `${ackQueue}/+`, `${availabilityPrefix}+`, "audioack/+", "firmwareack/+", "file/+"], (error, granted) => {
     if (error || !granted || granted.some(item => item.qos === 128)) {
       console.warn("MQTT subscriptions failed", error?.message ?? "subscription rejected");
       return;
@@ -204,6 +204,7 @@ app.put("/api/v1/device/:id", async (req, res) => {
           return capability.type === CapabilityType.Player &&
             (command.function !== Operation.PlayID || !!capability.parameters.soundIds?.includes(command.url));
         case "OtaCommand": return capability.type === CapabilityType.Ota;
+        case "FileCommand": return capability.type === CapabilityType.Player;
         default: return false;
       }
     });
@@ -221,7 +222,8 @@ app.put("/api/v1/device/:id", async (req, res) => {
   }
 
   const commandId = randomUUID();
-  const transferKind = command.discriminator === "Mp3Command" && command.function === Operation.PlayURL
+  const transferKind = (command.discriminator === "Mp3Command" && command.function === Operation.PlayURL) ||
+    (command.discriminator === "FileCommand" && command.function !== Operation.DeleteFile)
     ? "audio" : command.discriminator === "OtaCommand" && capabilities[0].parameters.transport === "mqtt"
     ? "firmware" : undefined;
   if (command.discriminator === "OtaCommand" && !transferKind && command.url.startsWith("server-file:")) {
@@ -232,11 +234,12 @@ app.put("/api/v1/device/:id", async (req, res) => {
   const active = activeTransfers.get(req.params.id);
   if (active?.kind === "audio" && command.discriminator === "Mp3Command" && command.function === Operation.StopPlay) {
     active.controller.abort();
-  } else if (active && (active.kind === "firmware" || transferKind || command.discriminator === "Mp3Command" || command.discriminator === "OtaCommand")) {
+  } else if (active && (active.kind === "firmware" || transferKind || command.discriminator === "Mp3Command" ||
+                       command.discriminator === "OtaCommand" || command.discriminator === "FileCommand")) {
     res.status(409).json({ error: `A ${active.kind} transfer is already in progress` });
     return;
   }
-  if (transferKind && (command.discriminator === "Mp3Command" || command.discriminator === "OtaCommand")) {
+  if (transferKind && (command.discriminator === "Mp3Command" || command.discriminator === "OtaCommand" || command.discriminator === "FileCommand")) {
     activeTransfers.set(req.params.id, { kind: transferKind, controller });
     res.once("close", () => {
       if (!res.writableEnded && client.connected)
@@ -245,10 +248,16 @@ app.put("/api/v1/device/:id", async (req, res) => {
       if (activeTransfers.get(req.params.id)?.controller === controller) activeTransfers.delete(req.params.id);
     });
     try {
+      if (command.discriminator === "FileCommand" && command.function === Operation.GetFile) {
+        const file = await receiveFile(client, req.params.id, commandId, command.name, capabilities[0].id, controller.signal);
+        if (!res.destroyed) res.json({ commandId, status: "executed", file });
+        return;
+      }
       const file = await loadFile(command.url, transferKind, controller.signal);
       if (!client.connected || !isOnline(matchingUnits[0].id))
         throw new FileTransferError(`Device went offline before ${transferKind} transfer`, 409);
-      await transferFile(client, transferKind, req.params.id, commandId, file, controller.signal);
+      await transferFile(client, transferKind, req.params.id, commandId, file, controller.signal,
+        command.discriminator === "FileCommand" ? command.name : undefined);
       if (controller.signal.aborted) return;
     } catch (error) {
       if (!res.destroyed) {
@@ -316,6 +325,11 @@ function isCommand(value: unknown): value is Command {
     case "OtaCommand":
       return value.function === "update" &&
         "url" in value && typeof value.url === "string" && value.url.length > 0 && value.url.length <= 2048;
+    case "FileCommand":
+      return "name" in value && typeof value.name === "string" &&
+        /^(?!\.)[A-Za-z0-9_.-]{1,26}\.mp3$/.test(value.name) &&
+        (value.function === "get_file" || value.function === "delete_file" || (value.function === "save_file" &&
+          "url" in value && typeof value.url === "string" && value.url.startsWith("server-file:") && value.url.length <= 2048));
     default:
       return false;
   }

@@ -23,12 +23,13 @@ struct FakeHardware : TrainHardware
   bool begin() override { return true; }
   void motor(int value) override { speed = value; }
   bool light(bool forward, bool on) override { last_forward = forward; last_on = on; return light_result; }
-  bool sound(const char *function, const char *, const char *id) override
+  bool sound(const char *function, const char *url, const char *id) override
   {
-    ++sounds;
+    if (std::strcmp(function, "delete_file") == 0) ++stops;
+    else ++sounds;
     std::strcpy(result.function, function);
     std::strcpy(result.command_id, id);
-    result.ok = true;
+    result.ok = std::strcmp(function, "delete_file") != 0 || LittleFS.remove(url);
     result_pending = true;
     return true;
   }
@@ -49,7 +50,7 @@ int main()
   for (int i = 0; i < 15; ++i)
   {
     const std::string number = std::to_string(i);
-    SPIFFS.files.push_back("/" + number + std::string(26 - number.size(), 'x') + ".mp3");
+    LittleFS.files.push_back("/" + number + std::string(26 - number.size(), 'x') + ".mp3");
   }
   TrainNetwork network{"ssid", "password", "broker", "user", "password", "unit", "train"};
   TrainExample train(hardware, network);
@@ -62,7 +63,7 @@ int main()
   assert(mqtt.messages[mqtt.messages.size() - 2].topic == "availability/unit");
   assert(mqtt.messages[mqtt.messages.size() - 2].payload == "online");
   assert(mqtt.messages[mqtt.messages.size() - 2].retained);
-  StaticJsonDocument<3072> doc;
+  StaticJsonDocument<4096> doc;
   assert(!deserializeJson(doc, mqtt.messages.back().payload));
   assert(doc["devices"][0]["id"] == "train");
   assert(doc["devices"][0]["category"] == "train");
@@ -159,6 +160,96 @@ int main()
   doc.clear();
   assert(!deserializeJson(doc, mqtt.messages.back().payload));
   assert(doc["ok"] == true);
+  LittleFS.files = {"/seoul_metro.mp3"};
+  FakeHardware storageHardware;
+  TrainExample storageTrain(storageHardware, network);
+  storageTrain.begin();
+  storageTrain.loop();
+  auto &storageMqtt = *PubSubClient::instance;
+  auto saveStart = [&](const char *name, unsigned size) {
+    storageMqtt.send("audio/train", "B" + std::string("{\"commandId\":\"") + id +
+      "\",\"function\":\"save_file\",\"name\":\"" + name + "\",\"size\":" + std::to_string(size) + "}");
+  };
+  auto storageAck = [&](bool expected) {
+    doc.clear();
+    assert(!deserializeJson(doc, storageMqtt.messages.back().payload));
+    assert(doc["ok"] == expected);
+  };
+  saveStart("../invalid.mp3", 3);
+  storageAck(false);
+  saveStart("saved.mp3", 3);
+  storageAck(true);
+  storageMqtt.send("audio/train", "X" + id);
+  assert(!LittleFS.exists("/saved.mp3"));
+  saveStart("saved.mp3", 3);
+  std::string savedFrame = "D" + id + std::string(4, '\0') + std::string("a\0b", 3);
+  storageMqtt.send("audio/train", savedFrame);
+  storageMqtt.send("audio/train", "E" + id);
+  storageAck(true);
+  assert(storageHardware.sounds == 0);
+  assert(LittleFS.exists("/saved.mp3") && *LittleFS.saved["/saved.mp3"] == std::string("a\0b", 3));
+  auto savedReport = storageMqtt.messages.rbegin();
+  while (savedReport != storageMqtt.messages.rend() && savedReport->topic != "report/unit") ++savedReport;
+  assert(savedReport != storageMqtt.messages.rend());
+  doc.clear();
+  assert(!deserializeJson(doc, savedReport->payload));
+  assert(doc["devices"].size() == 1 && doc["devices"][0]["capabilities"].size() == 5);
+  assert(doc["devices"][0]["capabilities"][3]["parameters"]["soundIds"].size() == 2);
+  assert(doc["devices"][0]["capabilities"][3]["parameters"]["soundIds"][1] == "saved.mp3");
+  saveStart("saved.mp3", 3);
+  storageAck(false);
+  storageMqtt.send("train", R"({"commandId":"12345678-1234-1234-1234-123456789abc","capabilityId":"sound","discriminator":"FileCommand","function":"get_file","name":"saved.mp3"})");
+  assert(storageMqtt.messages.back().topic == "file/train" && storageMqtt.messages.back().payload[0] == 'B');
+  storageMqtt.send("fileack/train", "{\"commandId\":\"" + id + "\",\"ok\":true,\"offset\":0}");
+  const auto exported = storageMqtt.messages.back();
+  assert(exported.topic == "file/train" && exported.payload.substr(41) == std::string("a\0b", 3));
+  storageMqtt.send("fileack/train", "{\"commandId\":\"" + id + "\",\"ok\":true,\"offset\":3}");
+  assert(storageMqtt.messages.back().payload == "E" + id);
+  storageMqtt.send("fileack/train", "{\"commandId\":\"" + id + "\",\"ok\":true,\"offset\":3}");
+  storageAck(true);
+  assert(storageMqtt.messages.back().topic == "ack/train" && storageHardware.sounds == 0);
+  LittleFS.rename_ok = false;
+  saveStart("failed.mp3", 3);
+  storageMqtt.send("audio/train", savedFrame);
+  storageMqtt.send("audio/train", "E" + id);
+  storageAck(false);
+  assert(!LittleFS.exists("/failed.mp3") && storageHardware.sounds == 0);
+  LittleFS.rename_ok = true;
+  storageMqtt.send("train", R"({"commandId":"12345678-1234-1234-1234-123456789abc","capabilityId":"sound","discriminator":"FileCommand","function":"get_file","name":"saved.mp3"})");
+  storageMqtt.send("fileack/train", "{\"commandId\":\"" + id + "\",\"ok\":true,\"offset\":1}");
+  storageAck(false);
+  assert(storageMqtt.messages.back().topic == "ack/train");
+
+  auto deleteFile = [&](const char *name) {
+    storageMqtt.send("train", "{\"commandId\":\"" + id +
+      "\",\"capabilityId\":\"sound\",\"discriminator\":\"FileCommand\",\"function\":\"delete_file\",\"name\":\"" + name + "\"}");
+    storageTrain.loop();
+  };
+  deleteFile("../saved.mp3");
+  storageAck(false);
+  assert(LittleFS.exists("/saved.mp3") && storageHardware.stops == 0);
+  saveStart("busy.mp3", 3);
+  deleteFile("saved.mp3");
+  storageAck(false);
+  assert(LittleFS.exists("/saved.mp3"));
+  storageMqtt.send("audio/train", "X" + id);
+  LittleFS.remove_ok = false;
+  deleteFile("saved.mp3");
+  storageAck(false);
+  assert(LittleFS.exists("/saved.mp3"));
+  LittleFS.remove_ok = true;
+  deleteFile("saved.mp3");
+  storageAck(true);
+  assert(!LittleFS.exists("/saved.mp3") && storageHardware.sounds == 0 && storageHardware.stops == 2);
+  doc.clear();
+  auto report = storageMqtt.messages.rbegin();
+  while (report != storageMqtt.messages.rend() && report->topic != "report/unit") ++report;
+  assert(report != storageMqtt.messages.rend() && !deserializeJson(doc, report->payload));
+  assert(doc["devices"].size() == 1 && doc["devices"][0]["capabilities"].size() == 5);
+  assert(doc["devices"][0]["capabilities"][3]["parameters"]["soundIds"].size() == 1);
+  assert(doc["devices"][0]["capabilities"][3]["parameters"]["soundIds"][0] == "seoul_metro.mp3");
+  deleteFile("saved.mp3");
+  storageAck(false);
 
   const std::string audio_bytes = std::string(2048, 'a') + std::string(2048, '\0') + "end";
   mqtt.send("audio/train", std::string("B{\"commandId\":\"") + id + "\",\"size\":" +

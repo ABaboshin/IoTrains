@@ -33,6 +33,11 @@ public:
     messages.push_back({topic, payload, retained});
     return true;
   }
+  bool publish(const char *topic, const uint8_t *payload, unsigned int length, bool retained = false)
+  {
+    messages.push_back({topic, std::string(reinterpret_cast<const char *>(payload), length), retained});
+    return true;
+  }
   bool loop() { return online; }
   void send(const char *topic, const char *payload)
   {

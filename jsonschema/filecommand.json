@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-06/schema#",
+  "type": "object",
+  "extends": "Command",
+  "name": "FileCommand",
+  "properties": {
+    "name": {
+      "type": "string",
+      "maxLength": 30,
+      "pattern": "^(?!\\.)[A-Za-z0-9_.-]+\\.mp3$"
+    },
+    "url": {
+      "type": "string"
+    }
+  },
+  "required": ["name"]
+}

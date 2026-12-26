@@ -6,7 +6,7 @@
 #include <string>
 
 FakeSerial Serial;
-std::atomic<int> writes{0}, nonzero_samples{0}, silences{0}, removed_temp{0};
+std::atomic<int> writes{0}, nonzero_samples{0}, silences{0}, removed_temp{0}, removed_songs{0};
 const char *id = "12345678-1234-1234-1234-123456789abc";
 
 AudioResult waitResult(Mp3Player &player)
@@ -49,4 +49,14 @@ int main()
   assert(pdm->begin(nullptr));
   assert(pdm->submit("play_id", "/song.mp3", id));
   assert(waitResult(*pdm).ok);
+  assert(player->submit("play_id", "/song.mp3", id));
+  assert(waitResult(*player).ok);
+  assert(player->submit("delete_file", "/song.mp3", id));
+  result = waitResult(*player);
+  assert(result.ok && std::strcmp(result.function, "delete_file") == 0 && removed_songs == 1);
+  assert(player->submit("play_id", "/song.mp3", id));
+  assert(!waitResult(*player).ok);
+  assert(player->submit("delete_file", "/missing.mp3", id));
+  result = waitResult(*player);
+  assert(!result.ok && std::strcmp(result.function, "delete_file") == 0);
 }

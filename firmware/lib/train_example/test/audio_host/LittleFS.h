@@ -6,6 +6,7 @@
 
 #define FILE_READ "r"
 extern std::atomic<int> removed_temp;
+extern std::atomic<int> removed_songs;
 
 class File
 {
@@ -22,18 +23,20 @@ private:
   std::shared_ptr<std::ifstream> stream;
 };
 
-struct FakeSPIFFS
+struct FakeLittleFS
 {
   File open(const char *path, const char *)
   {
-    if (std::string(path) == "/song.mp3" || std::string(path) == "/.transfer.mp3")
+    if ((std::string(path) == "/song.mp3" && removed_songs == 0) || std::string(path) == "/.transfer.mp3")
       return File("firmware\\train_ai\\data\\seoul_metro.mp3");
     return {};
   }
   bool remove(const char *path)
   {
     if (std::string(path) == "/.transfer.mp3") ++removed_temp;
+    else if (std::string(path) == "/song.mp3") return removed_songs.exchange(1) == 0;
+    else return false;
     return true;
   }
 };
-inline FakeSPIFFS SPIFFS;
+inline FakeLittleFS LittleFS;

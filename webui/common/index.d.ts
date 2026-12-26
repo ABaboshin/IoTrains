@@ -19,12 +19,15 @@ export interface Capability {
 }
 export declare enum Function {
     Break = "break",
+    DeleteFile = "delete_file",
+    GetFile = "get_file",
     MoveBackward = "move_backward",
     MoveForward = "move_forward",
     Off = "off",
     On = "on",
     PlayID = "play_id",
     PlayURL = "play_url",
+    SaveFile = "save_file",
     StopPlay = "stop_play",
     TurnoutPos1 = "turnout_pos1",
     TurnoutPos2 = "turnout_pos2",
@@ -117,6 +120,11 @@ export interface Mp3Command extends Command {
     url: string;
     [property: string]: any;
 }
+export interface FileCommand extends Command {
+    name: string;
+    url?: string;
+    [property: string]: any;
+}
 export interface LightCommand extends Command {
     name: string;
     [property: string]: any;
@@ -150,6 +158,8 @@ export declare class Convert {
     static trainCommandToJson(value: TrainCommand): string;
     static toMp3Command(json: string): Mp3Command;
     static mp3CommandToJson(value: Mp3Command): string;
+    static toFileCommand(json: string): FileCommand;
+    static fileCommandToJson(value: FileCommand): string;
     static toLightCommand(json: string): LightCommand;
     static lightCommandToJson(value: LightCommand): string;
     static toOtaCommand(json: string): OtaCommand;

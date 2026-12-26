@@ -116,9 +116,9 @@ connects anonymously; the broker must still enforce appropriate access controls.
 Configure broker ACLs by device identity: each control unit may publish only
 its own `availability/<control-id>` and `report/<control-id>`, plus
 `state/<device-id>`, `event/<device-id>`, `ack/<device-id>` and
-`audioack/<device-id>` and `firmwareack/<device-id>` for its devices. It should
+`audioack/<device-id>`, `firmwareack/<device-id>`, and `file/<device-id>` for its devices. It should
 subscribe only to its own device command topics, `audio/<device-id>` and
-`firmware/<device-id>`. The server needs
+`firmware/<device-id>` and `fileack/<device-id>`. The server needs
 access to those topics and permission to publish commands. IDs must be 1-128
 bytes and cannot contain `/`, `+` or `#`. These scoped topics replace the
 previous shared report, state, event and acknowledgement topics.
@@ -132,6 +132,29 @@ is **unknown**, not that it failed. `COMMAND_TIMEOUT_MS` controls the timeout
 the corresponding device can publish its availability, reports and acks.
 
 ## Hosted sound and firmware files
+
+In each device's Sound controls, expand **Sync sound files between device and
+server** to save an existing server MP3 on the device without playback, or
+retrieve an advertised device MP3 into the server library. Save/get controls
+appear only when the device advertises `save_file`/`get_file`. Devices advertising
+`delete_file` also offer **Delete file from device**, with confirmation. Deletion
+stops current sound playback and refreshes the catalog, without deleting the
+server copy or affecting the motor or lights. Upload sounds
+through the Files view; device sound controls have no upload button or manual
+URL field. Firmware updates remain available in a collapsed section with their
+existing upload and URL inputs.
+
+`PUT /api/v1/device/:id` accepts `FileCommand` with `function:"save_file"`,
+`name`, and a hosted `url` reference, or `function:"get_file"`/`"delete_file"` and
+`name`. Deletion uses the normal acknowledged device command, not a binary
+transfer, and is rejected while another file transfer is active.
+Names must use 5-30 ASCII bytes, not start with `.`, contain only letters,
+digits, dots, underscores, or hyphens, and end in `.mp3`. Saving never overwrites
+an existing device file. A successful get response contains
+`{commandId,status:"executed",file:{name,url,id}}`; the retrieved file is stored
+with a new unique server reference, so existing server files are preserved.
+Only complete, sequential MQTT transfers are accepted. Audio save/get and OTA
+transfers are serialized per device.
 
 The train examples receive audio and firmware over MQTT; hosted files do not
 require `PUBLIC_FILE_BASE_URL`. Legacy URL-based OTA devices still require it
@@ -180,6 +203,20 @@ The train acknowledges the begin and each chunk on `audioack/<device-id>` as
 JSON `{commandId, offset, ok, error?}`, where offset is the next expected byte.
 The ordinary command acknowledgement reports whether playback started after
 the complete transfer; it does not mean playback finished.
+
+For `save_file`, the audio `B` metadata also contains `function:"save_file"` and
+`name`; `E` saves to SPIFFS without playback. For `get_file`, the server first
+subscribes to `file/<device-id>` and sends the command to the device. The device
+sends `B` JSON `{commandId,name,size}`, the same binary `D` frame format, and
+`E` on `file/<device-id>`. The server sends `{commandId,offset,ok,error?}` on
+`fileack/<device-id>` after each frame and stores the complete file before
+acknowledging `E`. Train examples now use LittleFS; existing SPIFFS devices require
+a backup and serial filesystem re-upload, not just an app OTA update (see the
+[migration instructions](../../firmware/train_old/README.md#migrating-existing-spiffs-devices)).
+The device streams 2048-byte chunks rather than buffering a
+whole file in RAM. The server caps received files at 32 MiB and times out after
+15 seconds without progress. Broker ACLs must restrict these topics to the
+appropriate device and server; do not grant device-wide wildcard access.
 
 MQTT OTA uses the same framing on `firmware/<device-id>` and
 `firmwareack/<device-id>`. After `E`, the ordinary acknowledgement confirms

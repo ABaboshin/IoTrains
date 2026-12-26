@@ -7,9 +7,11 @@ type Props = {
   value: string;
   onChange: (value: string) => void;
   useLocalReference?: boolean;
+  onSelect?: (file: HostedFile | undefined) => void;
+  label?: string;
 };
 
-export function HostedFilePicker({ kind, value, onChange, useLocalReference = kind === 'audio' }: Props) {
+export function HostedFilePicker({ kind, value, onChange, useLocalReference = kind === 'audio', onSelect, label }: Props) {
   const [files, setFiles] = useState<HostedFile[]>([]);
   const [error, setError] = useState('');
   const [uploading, setUploading] = useState(false);
@@ -64,6 +66,7 @@ export function HostedFilePicker({ kind, value, onChange, useLocalReference = ki
       const result = await uploadHostedFile(kind, file);
       setFiles(previous => [...previous, result].sort((a, b) => a.name.localeCompare(b.name)));
       onChange(fileValue(result));
+      onSelect?.(result);
       notifyHostedFilesChanged({ kind });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not upload file');
@@ -74,27 +77,30 @@ export function HostedFilePicker({ kind, value, onChange, useLocalReference = ki
 
   return <div className="control-stack">
     <div>
-      <label className="field-label" htmlFor={`${inputId}-select`}>Hosted {title} files</label>
+      <label className="field-label" htmlFor={`${inputId}-select`}>{label ?? `Hosted ${title} files`}</label>
       <select id={`${inputId}-select`} className="field-select"
         value={files.some(file => fileValue(file) === value) ? value : ''}
-        onChange={event => onChange(event.target.value)}>
+        onChange={event => {
+          onChange(event.target.value);
+          onSelect?.(files.find(file => fileValue(file) === event.target.value));
+        }}>
         <option value="">Select a file</option>
         {files.map(file => <option key={fileValue(file)} value={fileValue(file)}>{file.name}</option>)}
       </select>
     </div>
-    <div className="file-actions">
+    {kind === 'firmware' && <div className="file-actions">
       <Button component="label" variant="outlined" disabled={uploading}>
         {uploading ? 'Uploading…' : `Upload ${title}`}
         <input hidden type="file" accept={extension} onChange={upload} aria-label={`Upload ${title} file`} />
       </Button>
       <span className="file-help">{extension.toUpperCase()} · up to {maxMiB} MiB</span>
-    </div>
+    </div>}
     {error && <div className="feedback error" role="alert">{error}</div>}
-    <div>
+    {kind === 'firmware' && <div>
       <label className="field-label" htmlFor={`${inputId}-url`}>Or enter a URL</label>
       <input id={`${inputId}-url`} className="field-input" type="url" placeholder="http://…"
         value={value.startsWith('server-file:') ? '' : value}
         onChange={event => onChange(event.target.value)} />
-    </div>
+    </div>}
   </div>;
 }

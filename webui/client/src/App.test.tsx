@@ -206,3 +206,19 @@ test('loads shared device URLs, reports missing devices, and clears selection wh
   expect(new URLSearchParams(window.location.search).get('device')).toBeNull();
   expect(screen.getByRole('article', { name: 'train' })).toBeInTheDocument();
 });
+
+test('firmware updates are foldable and initially collapsed', async () => {
+  jest.spyOn(global, 'fetch').mockImplementation(async url => ({
+    ok: true, json: async () => url === '/api/v1/device' ? [{
+      device: { id: 'train', capabilities: [{ id: 'ota', type: CapabilityType.Ota, value: '', operations: [], parameters: {} }] },
+      online: true, lastSeen: 0
+    }] : []
+  } as Response));
+  render(<App />);
+  const card = await screen.findByRole('article', { name: 'train' });
+  const summary = within(card).getByText('Firmware update');
+  expect(summary.closest('details')).not.toHaveAttribute('open');
+  fireEvent.click(summary);
+  expect(summary.closest('details')).toHaveAttribute('open');
+  expect(await within(card).findByRole('combobox', { name: 'Hosted firmware files' })).toBeInTheDocument();
+});

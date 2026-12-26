@@ -3,6 +3,7 @@ import { Function, DeviceInfo, CapabilityType } from 'common';
 import { FunctionComponent, useState } from 'react';
 import { useCommand } from './useCommand';
 import { HostedFilePicker } from './HostedFilePicker';
+import { SoundFileSync } from './SoundFileSync';
 
 export const MP3Control: FunctionComponent<DeviceInfo> = (mp3: DeviceInfo) =>
   {
@@ -41,5 +42,6 @@ export const MP3Control: FunctionComponent<DeviceInfo> = (mp3: DeviceInfo) =>
       })}>Stop sound</Button>
     </Box>}
     {message && <Box className="feedback" role="status">{message}</Box>}
+    <SoundFileSync {...mp3} />
   </Box>);
   };

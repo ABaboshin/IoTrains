@@ -10,6 +10,9 @@
     "play_url",
     "play_id",
     "stop_play",
+    "save_file",
+    "get_file",
+    "delete_file",
     "on",
     "off",
     "update"

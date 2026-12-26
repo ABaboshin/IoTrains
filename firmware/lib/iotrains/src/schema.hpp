@@ -16,6 +16,7 @@
 //     Event data = nlohmann::json::parse(jsonString);
 //     TrainCommand data = nlohmann::json::parse(jsonString);
 //     Mp3Command data = nlohmann::json::parse(jsonString);
+//     FileCommand data = nlohmann::json::parse(jsonString);
 //     LightCommand data = nlohmann::json::parse(jsonString);
 //     OtaCommand data = nlohmann::json::parse(jsonString);
 
@@ -97,7 +98,7 @@ namespace railschema {
     }
     #endif
 
-    enum class Function : int { BREAK, MOVE_BACKWARD, MOVE_FORWARD, OFF, ON, PLAY_ID, PLAY_URL, STOP_PLAY, TURNOUT_POS1, TURNOUT_POS2, UPDATE };
+    enum class Function : int { BREAK, DELETE_FILE, GET_FILE, MOVE_BACKWARD, MOVE_FORWARD, OFF, ON, PLAY_ID, PLAY_URL, SAVE_FILE, STOP_PLAY, TURNOUT_POS1, TURNOUT_POS2, UPDATE };
 
     class Speed {
         public:
@@ -256,6 +257,15 @@ namespace railschema {
         std::string url;
     };
 
+    class FileCommand : public Command {
+        public:
+        FileCommand() { discriminator =  "FileCommand"; }
+        virtual ~FileCommand() = default;
+
+        std::string name;
+        std::optional<std::string> url;
+    };
+
     class LightCommand : public Command {
         public:
         LightCommand() { discriminator =  "LightCommand"; }
@@ -315,6 +325,9 @@ namespace railschema {
 
     void from_json(const json & j, Mp3Command * x);
     void to_json(json & j, const Mp3Command * x);
+
+    void from_json(const json & j, FileCommand * x);
+    void to_json(json & j, const FileCommand * x);
 
     void from_json(const json & j, LightCommand * x);
     void to_json(json & j, const LightCommand * x);
@@ -530,6 +543,22 @@ namespace railschema {
         j["url"] = x.url;
     }
 
+    inline void from_json(const json & j, FileCommand& x) {
+
+                  from_json(j, (Command&)x);
+
+        x.name = j.at("name").get<std::string>();
+        x.url = get_stack_optional<std::string>(j, "url");
+    }
+
+    inline void to_json(json & j, const FileCommand & x) {
+
+                  to_json(j, (const Command&)x);
+
+        j["name"] = x.name;
+        j["url"] = x.url;
+    }
+
     inline void from_json(const json & j, LightCommand& x) {
         
                   from_json(j, (Command&)x);
@@ -560,12 +589,15 @@ namespace railschema {
 
     inline void from_json(const json & j, Function & x) {
         if (j == "break") x = Function::BREAK;
+        else if (j == "delete_file") x = Function::DELETE_FILE;
+        else if (j == "get_file") x = Function::GET_FILE;
         else if (j == "move_backward") x = Function::MOVE_BACKWARD;
         else if (j == "move_forward") x = Function::MOVE_FORWARD;
         else if (j == "off") x = Function::OFF;
         else if (j == "on") x = Function::ON;
         else if (j == "play_id") x = Function::PLAY_ID;
         else if (j == "play_url") x = Function::PLAY_URL;
+        else if (j == "save_file") x = Function::SAVE_FILE;
         else if (j == "stop_play") x = Function::STOP_PLAY;
         else if (j == "turnout_pos1") x = Function::TURNOUT_POS1;
         else if (j == "turnout_pos2") x = Function::TURNOUT_POS2;
@@ -576,12 +608,15 @@ namespace railschema {
     inline void to_json(json & j, const Function & x) {
         switch (x) {
             case Function::BREAK: j = "break"; break;
+            case Function::DELETE_FILE: j = "delete_file"; break;
+            case Function::GET_FILE: j = "get_file"; break;
             case Function::MOVE_BACKWARD: j = "move_backward"; break;
             case Function::MOVE_FORWARD: j = "move_forward"; break;
             case Function::OFF: j = "off"; break;
             case Function::ON: j = "on"; break;
             case Function::PLAY_ID: j = "play_id"; break;
             case Function::PLAY_URL: j = "play_url"; break;
+            case Function::SAVE_FILE: j = "save_file"; break;
             case Function::STOP_PLAY: j = "stop_play"; break;
             case Function::TURNOUT_POS1: j = "turnout_pos1"; break;
             case Function::TURNOUT_POS2: j = "turnout_pos2"; break;
@@ -734,6 +769,14 @@ namespace railschema {
               }
               
     
+              if (discriminator == "FileCommand") {
+                std::shared_ptr<Command> ptr = std::make_shared<FileCommand>();
+                from_json(j, *(FileCommand*)ptr.get());
+                ptr->discriminator = "FileCommand";
+                return ptr;
+              }
+
+
               if (discriminator == "LightCommand") {
                 std::shared_ptr<Command> ptr = std::make_shared<LightCommand>();
                 from_json(j, *(LightCommand*)ptr.get());
@@ -770,6 +813,11 @@ namespace railschema {
               }
               
     
+              if (data->discriminator == "FileCommand") {
+                to_json(j, *(FileCommand*)data.get());
+              }
+
+
               if (data->discriminator == "LightCommand") {
                 to_json(j, *(LightCommand*)data.get());
               }

@@ -17,7 +17,6 @@ services:
 
   emqx:
     image: emqx/emqx:latest
-    pull_policy: always
     restart: unless-stopped
     env_file:
       - .env

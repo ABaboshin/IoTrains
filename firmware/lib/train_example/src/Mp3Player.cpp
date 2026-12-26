@@ -1,5 +1,5 @@
 #include "Mp3Player.h"
-#include <SPIFFS.h>
+#include <LittleFS.h>
 #include <driver/i2s.h>
 #include <algorithm>
 #include <cstring>
@@ -17,7 +17,7 @@ constexpr size_t input_size = 16 * 1024;
 class Mp3Source
 {
 public:
-  bool open(const char *path) { file = SPIFFS.open(path, FILE_READ); return !!file; }
+  bool open(const char *path) { file = LittleFS.open(path, FILE_READ); return !!file; }
   size_t read(uint8_t *buffer, size_t count, QueueHandle_t) { return file.read(buffer, count); }
   bool error() const { return false; }
 private:
@@ -104,7 +104,7 @@ void Mp3Player::stop()
     finish(pending, "MP3 playback interrupted", false);
     if (std::strcmp(pending.function, "play_url") == 0)
     {
-      SPIFFS.remove("/.transfer.mp3");
+      LittleFS.remove("/.transfer.mp3");
       temp_busy.store(false);
     }
   }
@@ -142,12 +142,14 @@ void Mp3Player::run()
     silence();
     if (std::strcmp(request.function, "stop_play") == 0)
       finish(request, nullptr);
+    else if (std::strcmp(request.function, "delete_file") == 0)
+      finish(request, LittleFS.remove(request.url) ? nullptr : "Could not delete audio file");
     else
     {
       play(request);
       if (std::strcmp(request.function, "play_url") == 0)
       {
-        SPIFFS.remove("/.transfer.mp3");
+        LittleFS.remove("/.transfer.mp3");
         temp_busy.store(false);
       }
     }

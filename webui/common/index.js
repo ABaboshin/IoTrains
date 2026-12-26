@@ -1,7 +1,7 @@
 "use strict";
 // To parse this data:
 //
-//   import { Convert, Function, CapabilityType, DeviceCategory, ControlUnit, DeviceInfo, State, Acknowledgement, TrainState, EventType, Event, TrainCommand, Mp3Command, LightCommand, OtaCommand } from "./file";
+//   import { Convert, Function, CapabilityType, DeviceCategory, ControlUnit, DeviceInfo, State, Acknowledgement, TrainState, EventType, Event, TrainCommand, Mp3Command, FileCommand, LightCommand, OtaCommand } from "./file";
 //
 //   const function = Convert.toFunction(json);
 //   const capabilityType = Convert.toCapabilityType(json);
@@ -15,6 +15,7 @@
 //   const event = Convert.toEvent(json);
 //   const trainCommand = Convert.toTrainCommand(json);
 //   const mp3Command = Convert.toMp3Command(json);
+//   const fileCommand = Convert.toFileCommand(json);
 //   const lightCommand = Convert.toLightCommand(json);
 //   const otaCommand = Convert.toOtaCommand(json);
 //
@@ -25,12 +26,15 @@ exports.Convert = exports.EventType = exports.Direction = exports.DeviceCategory
 var Function;
 (function (Function) {
     Function["Break"] = "break";
+    Function["DeleteFile"] = "delete_file";
+    Function["GetFile"] = "get_file";
     Function["MoveBackward"] = "move_backward";
     Function["MoveForward"] = "move_forward";
     Function["Off"] = "off";
     Function["On"] = "on";
     Function["PlayID"] = "play_id";
     Function["PlayURL"] = "play_url";
+    Function["SaveFile"] = "save_file";
     Function["StopPlay"] = "stop_play";
     Function["TurnoutPos1"] = "turnout_pos1";
     Function["TurnoutPos2"] = "turnout_pos2";
@@ -141,6 +145,12 @@ var Convert = /** @class */ (function () {
     };
     Convert.mp3CommandToJson = function (value) {
         return JSON.stringify(uncast(value, r("Mp3Command")), null, 2);
+    };
+    Convert.toFileCommand = function (json) {
+        return cast(JSON.parse(json), r("FileCommand"));
+    };
+    Convert.fileCommandToJson = function (value) {
+        return JSON.stringify(uncast(value, r("FileCommand")), null, 2);
     };
     Convert.toLightCommand = function (json) {
         return cast(JSON.parse(json), r("LightCommand"));
@@ -378,6 +388,10 @@ var typeMap = {
     "Mp3Command": o([
         { json: "url", js: "url", typ: "" },
     ], "any"),
+    "FileCommand": o([
+        { json: "name", js: "name", typ: "" },
+        { json: "url", js: "url", typ: u(undefined, "") },
+    ], "any"),
     "LightCommand": o([
         { json: "name", js: "name", typ: "" },
     ], "any"),
@@ -386,12 +400,15 @@ var typeMap = {
     ], "any"),
     "Function": [
         "break",
+        "delete_file",
+        "get_file",
         "move_backward",
         "move_forward",
         "off",
         "on",
         "play_id",
         "play_url",
+        "save_file",
         "stop_play",
         "turnout_pos1",
         "turnout_pos2",

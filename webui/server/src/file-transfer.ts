@@ -1,5 +1,5 @@
 import { MqttClient } from "mqtt";
-import { InvalidHostedFileError, readStoredFile } from "./files";
+import { InvalidHostedFileError, readStoredFile, storeDeviceAudio } from "./files";
 
 const limits = { audio: 32 * 1024 * 1024, firmware: 2 * 1024 * 1024 };
 const chunkSize = 2048;
@@ -109,10 +109,11 @@ function frameAck(client: MqttClient, kind: TransferKind, device: string, id: st
 }
 
 export async function transferFile(client: MqttClient, kind: TransferKind, device: string, id: string,
-                                    data: Buffer, signal: AbortSignal): Promise<void> {
+                                    data: Buffer, signal: AbortSignal, name?: string): Promise<void> {
   let started = false;
   try {
-    const begin = Buffer.from(`B${JSON.stringify({ commandId: id, size: data.length })}`);
+    const begin = Buffer.from(`B${JSON.stringify({ commandId: id, size: data.length,
+      ...(name ? { function: "save_file", name } : {}) })}`);
     started = true;
     await frameAck(client, kind, device, id, 0, begin, signal);
     for (let offset = 0; offset < data.length; offset += chunkSize) {
@@ -124,6 +125,7 @@ export async function transferFile(client: MqttClient, kind: TransferKind, devic
       part.copy(frame, 41);
       await frameAck(client, kind, device, id, offset + part.length, frame, signal);
     }
+
   } catch (error) {
     if (started && client.connected) {
       try {
@@ -136,4 +138,108 @@ export async function transferFile(client: MqttClient, kind: TransferKind, devic
     }
     throw error;
   }
+}
+
+export function receiveFile(client: MqttClient, device: string, id: string, name: string,
+                            capabilityId: string, signal: AbortSignal): Promise<Awaited<ReturnType<typeof storeDeviceAudio>>> {
+  return new Promise((resolve, reject) => {
+    let data: Buffer | undefined;
+    let offset = 0;
+    let finishing = false;
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const topic = `file/${device}`;
+    function cleanup() {
+      clearTimeout(timer);
+      client.removeListener("message", onMessage);
+      client.removeListener("offline", onOffline);
+      signal.removeEventListener("abort", onAbort);
+    }
+    function fail(error: FileTransferError) {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (client.connected) acknowledge(error.message);
+      reject(error);
+    }
+    function acknowledge(error?: string, onPublished?: () => void) {
+      try {
+        client.publish(`fileack/${device}`, JSON.stringify({ commandId: id, offset, ok: !error,
+          ...(error ? { error } : {}) }), publishError => {
+          if (publishError) fail(new FileTransferError("Could not acknowledge device file", 503));
+          else onPublished?.();
+        });
+      } catch { fail(new FileTransferError("Could not acknowledge device file", 503)); }
+    }
+    function resetTimeout() {
+      clearTimeout(timer);
+      timer = setTimeout(() => fail(new FileTransferError("Device file transfer timed out", 504)), 15000);
+    }
+    const onAbort = () => fail(new FileTransferError("Device file transfer cancelled", 499));
+    const onOffline = () => fail(new FileTransferError("MQTT disconnected during device file transfer", 503));
+    function onMessage(messageTopic: string, payload: Buffer) {
+      if (settled || finishing) return;
+      if (messageTopic === `ack/${device}`) {
+        try {
+          const ack: unknown = JSON.parse(payload.toString());
+          if (typeof ack === "object" && ack !== null && "commandId" in ack && ack.commandId === id &&
+              "deviceId" in ack && ack.deviceId === device && "ok" in ack && ack.ok === false)
+            fail(new FileTransferError("error" in ack && typeof ack.error === "string" ? ack.error : "Device rejected file request", 422));
+        } catch { console.warn("Ignoring malformed device file acknowledgement"); }
+        return;
+      }
+      if (messageTopic !== topic || !payload.length) return;
+      if (payload[0] === 66) {
+        let start: unknown;
+        try { start = JSON.parse(payload.subarray(1).toString()); }
+        catch { fail(new FileTransferError("Malformed device file start", 422)); return; }
+        if (typeof start !== "object" || start === null || !("commandId" in start) || start.commandId !== id) return;
+        if (data || !("name" in start) || start.name !== name || !("size" in start) ||
+            typeof start.size !== "number" || !Number.isSafeInteger(start.size) || start.size <= 0 || start.size > limits.audio) {
+          fail(new FileTransferError("Invalid device file name or size", 422));
+          return;
+        }
+        data = Buffer.alloc(start.size);
+      } else {
+        if (payload.length < 37 || payload.toString("ascii", 1, 37) !== id) return;
+        if (!data) { fail(new FileTransferError("Device file has no matching start", 422)); return; }
+        if (payload[0] === 68 && payload.length > 41 && payload.length <= 41 + chunkSize) {
+          const chunk = payload.subarray(41);
+          if (payload.readUInt32BE(37) !== offset || chunk.length > data.length - offset) {
+            fail(new FileTransferError("Invalid device file offset or length", 422));
+            return;
+          }
+          chunk.copy(data, offset);
+          offset += chunk.length;
+        } else if (payload[0] === 69 && payload.length === 37 && offset === data.length) {
+          finishing = true;
+          resetTimeout();
+          storeDeviceAudio(name, data).then(file => {
+            if (settled) return;
+            acknowledge(undefined, () => {
+              if (settled) return;
+              settled = true;
+              cleanup();
+              resolve(file);
+            });
+          }, error => {
+            console.error("Could not store device audio", error);
+            fail(new FileTransferError("Could not store device audio", 500));
+          });
+          return;
+        } else { fail(new FileTransferError("Incomplete or malformed device file", 422)); return; }
+      }
+      resetTimeout();
+      acknowledge();
+    }
+    if (signal.aborted) { onAbort(); return; }
+    client.on("message", onMessage);
+    client.once("offline", onOffline);
+    signal.addEventListener("abort", onAbort, { once: true });
+    resetTimeout();
+    try {
+      client.publish(device, JSON.stringify({ discriminator: "FileCommand", function: "get_file", name, commandId: id, capabilityId }),
+        error => { if (error) fail(new FileTransferError("Could not request device file", 503)); });
+    } catch { fail(new FileTransferError("Could not request device file", 503)); }
+  });
 }

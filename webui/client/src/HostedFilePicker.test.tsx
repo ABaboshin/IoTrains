@@ -5,7 +5,7 @@ import { OTAControl } from './OTAControl';
 
 afterEach(() => jest.restoreAllMocks());
 
-test('selects and plays a hosted sound while preserving manual URL input', async () => {
+test('selects and plays a hosted sound without upload or URL entry', async () => {
   const sound = { name: 'whistle.mp3', url: 'http://railway.test/files/audio/whistle.mp3', id: 'server-file:123--whistle.mp3' };
   const fetchMock = jest.spyOn(global, 'fetch').mockImplementation(async (url, options) => {
     if (url === '/api/v1/files/audio') return { ok: true, json: async () => [sound] } as Response;
@@ -23,11 +23,8 @@ test('selects and plays a hosted sound while preserving manual URL input', async
     method: 'PUT', body: JSON.stringify({ function: 'play_url', discriminator: 'Mp3Command', url: sound.id })
   })));
   expect(await screen.findByText('Playback started.')).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText('Or enter a URL'), { target: { value: 'http://other.test/sound.mp3' } });
-  fireEvent.click(screen.getByText('Send and play'));
-  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/v1/device/train', expect.objectContaining({
-    body: JSON.stringify({ function: 'play_url', discriminator: 'Mp3Command', url: 'http://other.test/sound.mp3' })
-  })));
+  expect(screen.queryByLabelText('Or enter a URL')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Upload sound file')).not.toBeInTheDocument();
 });
 
 test('plays an advertised train file by name', async () => {
@@ -95,8 +92,8 @@ test('sends an uploaded firmware reference to an MQTT OTA device', async () => {
   expect(await screen.findByText('Firmware update acknowledged.')).toBeInTheDocument();
 });
 
-test('manual URLs remain available when hosting is not configured', async () => {
-  const fetchMock = jest.spyOn(global, 'fetch').mockImplementation(async url => {
+test('reports hosted sound listing errors without exposing manual URL entry', async () => {
+  jest.spyOn(global, 'fetch').mockImplementation(async url => {
     if (url === '/api/v1/files/audio') return { ok: false, status: 503, json: async () => ({ error: 'Configure PUBLIC_FILE_BASE_URL' }) } as Response;
     return { ok: true, json: async () => ({ status: 'executed', commandId: '12345678-1234-1234-1234-123456789abc' }) } as Response;
   });
@@ -104,9 +101,5 @@ test('manual URLs remain available when hosting is not configured', async () => 
     id: 'sound', type: CapabilityType.Player, value: '', operations: [Operation.PlayURL], parameters: {}
   }] }} />);
   expect(await screen.findByRole('alert')).toHaveTextContent('Configure PUBLIC_FILE_BASE_URL');
-  fireEvent.change(screen.getByLabelText('Or enter a URL'), { target: { value: 'http://other.test/sound.mp3' } });
-  fireEvent.click(screen.getByText('Send and play'));
-  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/v1/device/train', expect.objectContaining({
-    body: JSON.stringify({ function: 'play_url', discriminator: 'Mp3Command', url: 'http://other.test/sound.mp3' })
-  })));
+  expect(screen.queryByLabelText('Or enter a URL')).not.toBeInTheDocument();
 });

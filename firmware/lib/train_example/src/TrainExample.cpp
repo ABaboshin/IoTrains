@@ -5,9 +5,10 @@
 #include <cerrno>
 #include <cstring>
 #include <string>
+#include <algorithm>
 
 #ifndef TRAIN_AUDIO_TRANSFER_PATH
-#define TRAIN_AUDIO_TRANSFER_PATH "/spiffs/.transfer.mp3"
+#define TRAIN_AUDIO_TRANSFER_PATH "/littlefs/.transfer.mp3"
 #endif
 
 namespace
@@ -38,14 +39,14 @@ TrainExample::TrainExample(TrainHardware &hardware, const TrainNetwork &network)
 
 void TrainExample::begin()
 {
-  filesystem_ready = SPIFFS.begin(false);
+  filesystem_ready = LittleFS.begin(false);
   if (filesystem_ready)
   {
-    SPIFFS.remove(temporary_path);
+    LittleFS.remove(temporary_path);
     catalogSounds();
   }
   else
-    Serial.println("SPIFFS mount failed; upload a filesystem image");
+    Serial.println("LittleFS mount failed; back up existing files before uploading a LittleFS filesystem image");
   hardware_ready = hardware.begin();
   if (!hardware_ready)
     Serial.println("Hardware initialization failed");
@@ -81,8 +82,9 @@ void TrainExample::reconnect()
   }
   const std::string audio_topic = std::string("audio/") + network.device_id;
   const std::string firmware_topic = std::string("firmware/") + network.device_id;
+  const std::string file_ack_topic = std::string("fileack/") + network.device_id;
   if (!mqtt.subscribe(network.device_id) || !mqtt.subscribe(audio_topic.c_str()) ||
-      !mqtt.subscribe(firmware_topic.c_str()))
+      !mqtt.subscribe(firmware_topic.c_str()) || !mqtt.subscribe(file_ack_topic.c_str()))
   {
     Serial.println("MQTT subscription failed");
     mqtt.disconnect();
@@ -103,6 +105,7 @@ void TrainExample::loop()
   {
     cancelTransfer("Connection lost", false);
     cancelFirmware("Connection lost", false);
+    cancelOutgoing("Connection lost", false);
     hardware.motor(0);
     hardware.stopSound();
     was_connected = false;
@@ -123,10 +126,19 @@ void TrainExample::loop()
       cancelTransfer("Transfer timed out", true);
     if (firmware_id[0] && millis() - firmware_activity >= transfer_timeout_ms)
       cancelFirmware("Transfer timed out", true);
+    if (outgoing_id[0] && millis() - outgoing_activity >= transfer_timeout_ms)
+      cancelOutgoing("File retrieval timed out", true);
     mqtt.loop();
     AudioResult result{};
     while (hardware.soundResult(result))
+    {
+      if (result.ok && std::strcmp(result.function, "delete_file") == 0)
+      {
+        catalogSounds();
+        report();
+      }
       sendResult(result.command_id, result.function, result.ok, result.error);
+    }
     if (millis() - last_report >= 5000)
       report();
   }
@@ -139,7 +151,8 @@ void TrainExample::loop()
 
 void TrainExample::report()
 {
-  StaticJsonDocument<3072> doc;
+  auto &doc = report_document;
+  doc.clear();
   doc["id"] = network.control_id;
   JsonObject device = doc.createNestedArray("devices").createNestedObject();
   device["id"] = network.device_id;
@@ -176,12 +189,15 @@ void TrainExample::report()
   capabilities[3]["operations"].add("play_id");
   capabilities[3]["operations"].add("play_url");
   capabilities[3]["operations"].add("stop_play");
+  capabilities[3]["operations"].add("save_file");
+  capabilities[3]["operations"].add("get_file");
+  capabilities[3]["operations"].add("delete_file");
   JsonArray sounds = capabilities[3]["parameters"].createNestedArray("soundIds");
   for (size_t i = 0; i < sound_count; ++i) sounds.add(this->sounds[i]);
   capabilities[4]["operations"].add("update");
   capabilities[4]["parameters"]["transport"] = "mqtt";
   capabilities[4]["parameters"]["maximumSize"] = max_firmware_size;
-  char output[3072];
+  auto &output = report_output;
   const std::string report_topic = std::string("report/") + network.control_id;
   if (doc.overflowed() || measureJson(doc) >= sizeof(output) ||
       serializeJson(doc, output, sizeof(output)) == 0 || !mqtt.publish(report_topic.c_str(), output))
@@ -191,8 +207,13 @@ void TrainExample::report()
 
 void TrainExample::catalogSounds()
 {
-  File root = SPIFFS.open("/");
-  if (!root || !root.isDirectory()) return;
+  sound_count = 0;
+  File root = LittleFS.open("/");
+  if (!root || !root.isDirectory())
+  {
+    Serial.println("Cannot read sound catalog");
+    return;
+  }
   for (File file = root.openNextFile(); file; file = root.openNextFile())
   {
     const char *name = file.path();
@@ -234,8 +255,9 @@ void TrainExample::cancelTransfer(const char *error, bool notify)
   if (notify) audioAck(transfer_id, transfer_offset, error);
   if (transfer_file) std::fclose(transfer_file);
   transfer_file = nullptr;
-  SPIFFS.remove(temporary_path);
+  LittleFS.remove(temporary_path);
   transfer_id[0] = '\0';
+  transfer_name[0] = '\0';
   transfer_size = transfer_offset = 0;
 }
 
@@ -256,7 +278,7 @@ void TrainExample::audioMessage(byte *payload, unsigned int length)
     }
     const char *id = start["commandId"] | "";
     if (!iotrains::validCommandId(id)) return;
-    if (firmware_id[0] || transfer_id[0] || hardware.temporarySoundBusy())
+    if (firmware_id[0] || transfer_id[0] || outgoing_id[0] || hardware.temporarySoundBusy())
     {
       audioAck(id, 0, "Audio transfer or playback busy");
       return;
@@ -271,8 +293,22 @@ void TrainExample::audioMessage(byte *payload, unsigned int length)
       audioAck(id, 0, "Invalid audio size");
       return;
     }
+    const char *function = start["function"] | "play_url";
+    const char *name = start["name"] | "";
+    const bool save = std::strcmp(function, "save_file") == 0;
+    if ((!save && std::strcmp(function, "play_url") != 0) || (save && !validSoundName(name)))
+    {
+      audioAck(id, 0, "Invalid audio operation or filename");
+      return;
+    }
+    const std::string destination = std::string("/") + name;
+    if (save && (LittleFS.exists(destination.c_str()) || sound_count >= max_sounds))
+    {
+      audioAck(id, 0, "File already exists or sound catalog is full");
+      return;
+    }
     const uint32_t size = start["size"].as<uint32_t>();
-    const size_t total = SPIFFS.totalBytes(), used = SPIFFS.usedBytes();
+    const size_t total = LittleFS.totalBytes(), used = LittleFS.usedBytes();
     if (used > total || total - used < filesystem_reserve ||
         size > total - used - filesystem_reserve)
     {
@@ -289,6 +325,7 @@ void TrainExample::audioMessage(byte *payload, unsigned int length)
     transfer_size = size;
     transfer_offset = 0;
     transfer_activity = millis();
+    std::strcpy(transfer_name, save ? name : "");
     audioAck(transfer_id, 0);
     return;
   }
@@ -347,10 +384,12 @@ void TrainExample::audioMessage(byte *payload, unsigned int length)
   }
   if (payload[0] == 'E' && length == 37)
   {
+    const bool save = transfer_name[0] != '\0';
+    const char *operation = save ? "save_file" : "play_url";
     if (transfer_offset != transfer_size)
     {
       cancelTransfer("Incomplete audio transfer", true);
-      sendResult(id, "play_url", false, "Incomplete audio transfer");
+      sendResult(id, operation, false, "Incomplete audio transfer");
       return;
     }
     bool complete = true;
@@ -359,14 +398,13 @@ void TrainExample::audioMessage(byte *payload, unsigned int length)
       Serial.printf("Audio file final flush failed: %s\n", std::strerror(errno));
       complete = false;
     }
-    // SPIFFS has no VFS fsync operation; fclose flushes its write cache.
     if (std::fclose(transfer_file) != 0)
     {
       Serial.printf("Audio file close failed: %s\n", std::strerror(errno));
       complete = false;
     }
     transfer_file = nullptr;
-    File check = SPIFFS.open(temporary_path, FILE_READ);
+    File check = LittleFS.open(temporary_path, FILE_READ);
     if (!check)
     {
       Serial.println("Cannot reopen transferred audio file");
@@ -383,14 +421,95 @@ void TrainExample::audioMessage(byte *payload, unsigned int length)
     std::strcpy(command_id, transfer_id);
     transfer_id[0] = '\0';
     transfer_offset = transfer_size = 0;
-    if (!complete || !hardware.sound("play_url", temporary_path, command_id))
+    if (save)
     {
-      SPIFFS.remove(temporary_path);
+      const std::string destination = std::string("/") + transfer_name;
+      transfer_name[0] = '\0';
+      const bool saved = complete && !LittleFS.exists(destination.c_str()) &&
+                         LittleFS.rename(temporary_path, destination.c_str());
+      if (!saved) LittleFS.remove(temporary_path);
+      if (saved) { catalogSounds(); report(); }
+      sendResult(command_id, "save_file", saved, "Could not save audio file");
+    }
+    else if (!complete || !hardware.sound("play_url", temporary_path, command_id))
+    {
+      LittleFS.remove(temporary_path);
       sendResult(command_id, "play_url", false, complete ? "Sound queue is full" : "Audio file write failed");
     }
     return;
   }
   cancelTransfer("Malformed audio frame", true);
+}
+
+void TrainExample::cancelOutgoing(const char *error, bool notify)
+{
+  if (!outgoing_id[0]) return;
+  char id[37];
+  std::strcpy(id, outgoing_id);
+  outgoing_file.close();
+  outgoing_id[0] = '\0';
+  outgoing_size = outgoing_offset = 0;
+  if (notify) sendResult(id, "get_file", false, error);
+}
+
+void TrainExample::sendFileFrame()
+{
+  size_t length = 37;
+  outgoing_frame[0] = outgoing_stage;
+  std::memcpy(outgoing_frame + 1, outgoing_id, 36);
+  if (outgoing_stage == 'B')
+  {
+    StaticJsonDocument<256> start;
+    start["commandId"] = outgoing_id;
+    start["name"] = outgoing_name;
+    start["size"] = outgoing_size;
+    length = 1 + serializeJson(start, reinterpret_cast<char *>(outgoing_frame + 1), sizeof(outgoing_frame) - 1);
+  }
+  else if (outgoing_stage == 'D')
+  {
+    const size_t count = std::min(size_t(2048), size_t(outgoing_size - outgoing_offset));
+    for (int i = 0; i < 4; ++i) outgoing_frame[37 + i] = outgoing_offset >> (24 - 8 * i);
+    if (outgoing_file.read(outgoing_frame + 41, count) != count)
+    {
+      cancelOutgoing("Could not read audio file", true);
+      return;
+    }
+    length = 41 + count;
+    outgoing_offset += count;
+  }
+  const std::string topic = std::string("file/") + network.device_id;
+  outgoing_activity = millis();
+  if (!mqtt.publish(topic.c_str(), outgoing_frame, static_cast<unsigned>(length)))
+    cancelOutgoing("Could not publish audio file", true);
+}
+
+void TrainExample::fileAck(byte *payload, unsigned int length)
+{
+  if (!outgoing_id[0]) return;
+  StaticJsonDocument<256> ack;
+  if (deserializeJson(ack, payload, length))
+  {
+    cancelOutgoing("Malformed file acknowledgement", true);
+    return;
+  }
+  const char *id = ack["commandId"] | "";
+  if (std::strcmp(id, outgoing_id) != 0) return;
+  if (!ack["ok"].is<bool>() || !ack["ok"].as<bool>() ||
+      !ack["offset"].is<uint32_t>() || ack["offset"].as<uint32_t>() != outgoing_offset)
+  {
+    cancelOutgoing("Server rejected file transfer", true);
+    return;
+  }
+  if (outgoing_stage == 'E')
+  {
+    char command_id[37];
+    std::strcpy(command_id, outgoing_id);
+    cancelOutgoing("", false);
+    sendResult(command_id, "get_file", true, "");
+    return;
+  }
+  outgoing_stage = outgoing_offset < outgoing_size ? 'D' : 'E';
+  sendFileFrame();
 }
 
 void TrainExample::firmwareAck(const char *id, uint32_t offset, const char *error)
@@ -443,6 +562,7 @@ void TrainExample::firmwareMessage(byte *payload, unsigned int length)
     hardware.motor(0);
     hardware.stopSound();
     cancelTransfer("Firmware update started", true);
+    cancelOutgoing("Firmware update started", true);
     const uint32_t size = start["size"].as<uint32_t>();
     if (!Update.begin(size, U_FLASH))
     {
@@ -529,6 +649,12 @@ void TrainExample::onMessage(char *topic, byte *payload, unsigned int length)
 {
   const std::string audio_topic = std::string("audio/") + network.device_id;
   const std::string firmware_topic = std::string("firmware/") + network.device_id;
+  const std::string file_ack_topic = std::string("fileack/") + network.device_id;
+  if (file_ack_topic == topic)
+  {
+    fileAck(payload, length);
+    return;
+  }
   if (firmware_topic == topic)
   {
     firmwareMessage(payload, length);
@@ -611,6 +737,55 @@ void TrainExample::onCommand(byte *payload, unsigned int length)
       ok = iotrains::applySwitch(std::strcmp(function, "on") == 0 ? iotrains::SwitchAction::On : iotrains::SwitchAction::Off,
                                  [&](bool on) { return hardware.light(std::strcmp(name, "fwd") == 0, on); });
       if (!ok) description = "LED driver update failed";
+    }
+  }
+  else if (std::strcmp(type, "FileCommand") == 0 && std::strcmp(capability_id, "sound") == 0 &&
+           std::strcmp(function, "delete_file") == 0)
+  {
+    const char *name = input["name"] | "";
+    if (!filesystem_ready || !validSoundName(name))
+      description = "Invalid audio filename or filesystem unavailable";
+    else if (outgoing_id[0] || transfer_id[0])
+      description = "File transfer busy";
+    else
+    {
+      const std::string path = std::string("/") + name;
+      if (!LittleFS.exists(path.c_str()))
+        description = "Audio file not found";
+      else if (hardware.sound("delete_file", path.c_str(), command_id))
+        return;
+      else
+        description = "Sound queue is full";
+    }
+  }
+  else if (std::strcmp(type, "FileCommand") == 0 && std::strcmp(capability_id, "sound") == 0 &&
+           std::strcmp(function, "get_file") == 0)
+  {
+    const char *name = input["name"] | "";
+    if (!filesystem_ready || !validSoundName(name))
+      description = "Invalid audio filename or filesystem unavailable";
+    else if (outgoing_id[0] || transfer_id[0])
+      description = "File transfer busy";
+    else
+    {
+      const std::string path = std::string("/") + name;
+      outgoing_file = LittleFS.open(path.c_str(), FILE_READ);
+      if (!outgoing_file || outgoing_file.isDirectory() || outgoing_file.size() == 0 ||
+          outgoing_file.size() > 32u * 1024u * 1024u)
+      {
+        outgoing_file.close();
+        description = "Audio file not found or invalid";
+      }
+      else
+      {
+        std::strcpy(outgoing_id, command_id);
+        std::strcpy(outgoing_name, name);
+        outgoing_size = outgoing_file.size();
+        outgoing_offset = 0;
+        outgoing_stage = 'B';
+        sendFileFrame();
+        return;
+      }
     }
   }
   else if (std::strcmp(type, "Mp3Command") == 0 && std::strcmp(capability_id, "sound") == 0)

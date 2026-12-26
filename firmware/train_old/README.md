@@ -40,9 +40,30 @@ The partition table changes the flash layout. **The first installation of this
 OTA layout requires a serial `upload_all`**; it replaces the previous
 filesystem. Back up files first and include them in `data`. It allocates two
 2 MiB application slots at `0x10000` and `0x210000`, OTA metadata at `0xE000`,
-and SPIFFS at `0x410000` with size `0x3F0000`. SPIFFS is never automatically
+and LittleFS at `0x410000` with size `0x3F0000`. LittleFS is never automatically
 formatted on mount failure. The NVS partition also changes size; stored
 settings may need to be reconfigured.
+
+### Migrating existing SPIFFS devices
+
+Both board targets now build LittleFS images. LittleFS uses copy-on-write
+metadata, wear leveling, and reusable blocks, making it a better fit for repeated
+MP3 saves/deletions than SPIFFS. It does not eliminate full-filesystem failures;
+the existing 64 KiB free-space reserve still applies.
+
+**LittleFS cannot read SPIFFS files. An app-only OTA update does not convert the
+filesystem.** Before installing the new firmware, use **Get file from device**
+with the old firmware to back up every device MP3 to the server. Copy the files
+you want to restore into the matching project's `data` directory, then run
+`pio run -d firmware\train_ai -t upload_all` (or `train_old`) over serial. This
+replaces the filesystem with a LittleFS image. Check that the device mounts it
+and advertises the restored files before deleting any backups.
+
+The partition remains named `spiffs` with data subtype `spiffs` because this
+Arduino/ESP32 LittleFS implementation uses that partition label and subtype.
+Its offset and size, NVS, and both 2 MiB OTA slots are unchanged by this switch.
+An old SPIFFS image is left untouched on mount failure, not automatically
+formatted. Do not upload an old SPIFFS filesystem image to the new firmware.
 
 ## Firmware updates
 
@@ -73,7 +94,7 @@ At boot the first 16 eligible root files found are advertised in
 Names must be 5–30 ASCII bytes, start with a character other than `.`, contain
 only `A-Z`, `a-z`, `0-9`, `_`, `-`, `.`, and end in lowercase `.mp3`.
 Subdirectories and other files are ignored. `play_id` accepts only an exact
-advertised filename. Restart after changing the filesystem. MP3 decoding uses
+advertised filename. Saving or deleting a file refreshes the catalog immediately. MP3 decoding uses
 I2S PDM on the old board and standard I2S on the AI board.
 
 ## Commands and audio transfers
@@ -107,7 +128,7 @@ binary messages to `audio/<device-id>` and listens on `audioack/<device-id>`:
 Each accepted `B` or `D` receives JSON `{commandId,offset,ok:true}` with the
 next expected offset. Errors receive `{commandId,offset,ok:false,error}`. Only
 one transfer or temporary-file playback is allowed at a time; transfers must
-fit with at least 64 KiB SPIFFS space left. A
+fit with at least 64 KiB LittleFS space left. A
 15-second inactivity timeout, disconnect, stop, abort, invalid framing, wrong
 offset, or write error cancels the affected transfer. A frame for a different
 UUID is rejected without modifying the active transfer. Transfers use a
@@ -116,6 +137,56 @@ is closed successfully. `E` produces the normal `ack/<device-id>` and
 `state/<device-id>` with function `play_url` after playback starts or fails;
 subscribe before sending `E`. No chunk retries are supported. Temporary files
 are removed after playback, abort, disconnect during transfer, or on reboot.
+
+## Synchronize sound files
+
+The Sound section has a collapsed **Sync sound files between device and server**
+section. Select a server file and a device filename to **Save file to device**
+without starting or stopping playback. Select an advertised device file to
+**Get file from device**, which copies it into the server library. Sound controls
+no longer upload files or accept arbitrary URLs; upload sounds in the Files view.
+The firmware-update section is also collapsed by default and retains its upload
+and URL controls.
+
+HTTP commands sent to `PUT /api/v1/device/<device-id>` are:
+
+```json
+{"discriminator":"FileCommand","function":"save_file","name":"whistle.mp3","url":"server-file:<stored-server-filename>"}
+{"discriminator":"FileCommand","function":"get_file","name":"whistle.mp3"}
+{"discriminator":"FileCommand","function":"delete_file","name":"whistle.mp3"}
+```
+
+Saved names follow the same 5-30 byte MP3 naming rules as the catalog. Existing
+device files are never overwritten; a full 16-file catalog rejects saves.
+Saving requires enough free space for the whole temporary file plus 64 KiB.
+The transfer is closed, checked, and renamed into the root of LittleFS before
+success is acknowledged. An interrupted transfer does not become a catalogued
+file. Files persist across reboot; a filesystem upload still replaces them.
+
+Reports reuse object-owned JSON and output buffers to avoid overflowing the
+Arduino loop task's stack when reporting from a file-transfer callback. The
+LittleFS implementation can log `does not exist, no permits for creation` during
+the existence checks for a new save destination; those checks intentionally do
+not create the file. Use the command acknowledgement to determine save success.
+
+Select a device file and use **Delete file from device**, then confirm. Deletion
+stops current sound playback before removing the selected file; motor and lights
+are unaffected, and the server copy is not deleted. The device acknowledges only
+after removal succeeds and the catalog has refreshed. Invalid/missing filenames,
+active file transfers, and filesystem errors are rejected. Direct MQTT deletion
+uses `FileCommand` on the device command topic with a UUID and
+`capabilityId:"sound"`; no binary transfer or new MQTT topics are required.
+
+Saving reuses `audio/<device-id>` frames, with `function:"save_file"` and `name`
+added to the `B` JSON; `E` saves instead of playing. Retrieval sends `FileCommand`
+to the device topic with a UUID and `capabilityId:"sound"`. The device publishes
+`B` JSON `{commandId,name,size}`, binary `D` frames with the same UUID/offset
+format, and `E` on `file/<device-id>`. It waits for `fileack/<device-id>` JSON
+`{commandId,offset,ok,error?}` after each frame, including `E`. The server checks
+lengths and offsets and stores the complete MP3 before acknowledging `E`; the
+HTTP response includes the new hosted `file` reference. Retrieval uses 2048-byte
+chunks and a 15-second inactivity timeout, without loading the whole file into
+ESP32 RAM. Invalid framing, disconnects, and rejected acknowledgements abort it.
 
 Reports are published to `report/<control-id>`, states to `state/<device-id>`,
 and acknowledgements to `ack/<device-id>`. MQTT connection loss stops the motor

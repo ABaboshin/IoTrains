@@ -223,6 +223,50 @@ test("web server discovers and controls a real MQTT train simulator", { timeout:
   assert.match(hosted.id, /^server-file:/);
   const stored = await (await fetch(`${base}/api/v1/files/audio`)).json();
   assert.deepEqual(stored, [hosted]);
+  const previousSound = simulator.snapshot().sound;
+  response = await command({ discriminator: "FileCommand", function: "save_file", url: hosted.id, name: "saved.mp3" });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).status, "executed");
+  assert.equal(simulator.snapshot().sound, previousSound);
+  assert.deepEqual(fs.readFileSync(path.join(sounds, "saved.mp3")), audio);
+  await waitFor(async () => (await (await fetch(`${base}/api/v1/device`)).json())[0].device.capabilities
+    .find(capability => capability.id === "sound").parameters.soundIds.includes("saved.mp3"));
+  response = await command({ discriminator: "FileCommand", function: "save_file", url: hosted.id, name: "saved.mp3" });
+  assert.equal(response.status, 422);
+  assert.deepEqual(fs.readFileSync(path.join(sounds, "saved.mp3")), audio);
+  response = await command({ discriminator: "FileCommand", function: "get_file", name: "saved.mp3" });
+  assert.equal(response.status, 200);
+  const received = await response.json();
+  assert.equal(received.status, "executed");
+  assert.equal(received.file.name, "saved.mp3");
+  assert.deepEqual(fs.readFileSync(path.join(files, "hosted", "audio", received.file.id.slice("server-file:".length))), audio);
+  assert.equal(simulator.snapshot().sound, previousSound);
+  response = await command({ discriminator: "FileCommand", function: "get_file", name: "../saved.mp3" });
+  assert.equal(response.status, 400);
+  response = await command({ discriminator: "FileCommand", function: "get_file", name: "missing.mp3" });
+  assert.equal(response.status, 422);
+  const filePublish = simulator.client.publish;
+  const countBeforeMalformed = (await (await fetch(`${base}/api/v1/files/audio`)).json()).length;
+  for (const malformed of ["offset", "incomplete"]) {
+    let corrupted = false;
+    simulator.client.publish = function(topic, payload, ...args) {
+      if (topic === "file/test-train" && payload[0] === 68 && !corrupted) {
+        corrupted = true;
+        if (malformed === "offset") {
+          payload = Buffer.from(payload);
+          payload.writeUInt32BE(1, 37);
+        } else payload = Buffer.from(`E${payload.toString("ascii", 1, 37)}`);
+      }
+      return filePublish.call(this, topic, payload, ...args);
+    };
+    try {
+      response = await command({ discriminator: "FileCommand", function: "get_file", name: "saved.mp3" });
+      assert.equal(response.status, 422);
+      assert.equal((await (await fetch(`${base}/api/v1/files/audio`)).json()).length, countBeforeMalformed);
+    } finally { simulator.client.publish = filePublish; }
+  }
+  response = await command({ discriminator: "FileCommand", function: "get_file", name: "saved.mp3" });
+  assert.equal(response.status, 200);
   response = await command({ discriminator: "Mp3Command", function: "play_url", url: hosted.id });
   assert.equal(response.status, 200);
   assert.deepEqual(simulator.snapshot().audioData, audio);
@@ -256,6 +300,9 @@ test("web server discovers and controls a real MQTT train simulator", { timeout:
   assert.equal((await awaitingPlayback).status, 499);
   const slow = command({ discriminator: "Mp3Command", function: "play_url", url: `http://127.0.0.1:${audioPort}/slow.mp3` });
   await slowStarted;
+  response = await command({ discriminator: "FileCommand", function: "delete_file", name: "saved.mp3" });
+  assert.equal(response.status, 409);
+  assert(fs.existsSync(path.join(sounds, "saved.mp3")));
   response = await command({ discriminator: "Mp3Command", function: "play_url", url: hosted.id });
   assert.equal(response.status, 409);
   response = await command({ discriminator: "Mp3Command", function: "stop_play", url: "" });
@@ -272,4 +319,29 @@ test("web server discovers and controls a real MQTT train simulator", { timeout:
   });
   response = await command({ discriminator: "TrainCommand", function: "break", speed: 0 });
   assert.equal(response.status, 409);
+  simulator = createSimulator({ url: `mqtt://127.0.0.1:${mqttPort}`, controlId: "test-unit", deviceId: "test-train", audioDirectory: sounds });
+  await waitFor(async () => (await (await fetch(`${base}/api/v1/device`)).json())[0]?.online);
+  response = await command({ discriminator: "Mp3Command", function: "play_id", url: "saved.mp3" });
+  assert.equal(response.status, 200);
+  assert.equal(simulator.snapshot().sound, "saved.mp3");
+  const serverFilesBeforeDelete = await (await fetch(`${base}/api/v1/files/audio`)).json();
+  response = await command({ discriminator: "FileCommand", function: "delete_file", name: "../saved.mp3" });
+  assert.equal(response.status, 400);
+  assert.equal(simulator.snapshot().sound, "saved.mp3");
+  response = await command({ discriminator: "FileCommand", function: "delete_file", name: "missing.mp3" });
+  assert.equal(response.status, 422);
+  assert.equal(simulator.snapshot().sound, "saved.mp3");
+  response = await command({ discriminator: "FileCommand", function: "delete_file", name: "saved.mp3" });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).status, "executed");
+  assert.equal(simulator.snapshot().sound, null);
+  assert(!fs.existsSync(path.join(sounds, "saved.mp3")));
+  assert.deepEqual(await (await fetch(`${base}/api/v1/files/audio`)).json(), serverFilesBeforeDelete);
+  await waitFor(async () => !(await (await fetch(`${base}/api/v1/device`)).json())[0].device.capabilities
+    .find(capability => capability.id === "sound").parameters.soundIds.includes("saved.mp3"));
+  response = await command({ discriminator: "Mp3Command", function: "play_id", url: "saved.mp3" });
+  assert.equal(response.status, 422);
+  response = await command({ discriminator: "FileCommand", function: "save_file", name: "saved.mp3", url: hosted.id });
+  assert.equal(response.status, 200);
+  assert.deepEqual(fs.readFileSync(path.join(sounds, "saved.mp3")), audio);
 });

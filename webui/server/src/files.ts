@@ -42,8 +42,33 @@ function publicBase(): string | undefined {
   return parsed.href.replace(/\/+$/, "");
 }
 
+function fileInfo(kind: FileKind, filename: string, base = publicBase()) {
+  return {
+    name: filename.slice(38),
+    url: base ? `${base}/files/${kind}/${encodeURIComponent(filename)}` : `server-file:${filename}`,
+    id: `server-file:${filename}`
+  };
+}
+
+export async function storeDeviceAudio(name: string, data: Buffer) {
+  const directory = path.resolve(process.env.FILES_DIRECTORY || path.join(process.cwd(), "files"));
+  const filename = `${randomUUID()}--${name}`;
+  const temporary = path.join(directory, ".uploads", filename);
+  try {
+    await fs.promises.writeFile(temporary, data, { flag: "wx" });
+    await fs.promises.rename(temporary, path.join(directory, "audio", filename));
+    return fileInfo("audio", filename);
+  } catch (error) {
+    await fs.promises.unlink(temporary).catch(cleanupError => {
+      if ((cleanupError as NodeJS.ErrnoException).code !== "ENOENT")
+        console.error("Could not remove received temporary file", cleanupError);
+    });
+    throw error;
+  }
+}
+
 export function registerFileRoutes(app: express.Express): void {
-  const base = publicBase();
+  publicBase();
   const directory = path.resolve(process.env.FILES_DIRECTORY || path.join(process.cwd(), "files"));
   const temporary = path.join(directory, ".uploads");
   fs.mkdirSync(temporary, { recursive: true });
@@ -64,13 +89,6 @@ export function registerFileRoutes(app: express.Express): void {
     if (!isKind(req.params.kind)) { res.status(404).json({ error: "Unknown file category" }); return; }
     next();
   };
-  function fileInfo(kind: FileKind, filename: string) {
-    return {
-      name: filename.slice(38),
-      url: base ? `${base}/files/${kind}/${encodeURIComponent(filename)}` : `server-file:${filename}`,
-      id: `server-file:${filename}`
-    };
-  }
   function validName(kind: FileKind, filename: string): boolean {
     return storedName.test(filename) && path.extname(filename).toLowerCase() === extensions[kind];
   }
