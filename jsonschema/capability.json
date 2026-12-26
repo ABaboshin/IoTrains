@@ -36,6 +36,13 @@
         "soundIds": {
           "type": ["array", "null"],
           "items": { "type": "string" }
+        },
+        "transport": {
+          "type": ["string", "null"]
+        },
+        "maximumSize": {
+          "type": ["integer", "null"],
+          "minimum": 1
         }
       }
     }

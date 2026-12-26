@@ -1,6 +1,5 @@
 #include "Mp3Player.h"
-#include <HTTPClient.h>
-#include <WiFiClientSecure.h>
+#include <SPIFFS.h>
 #include <driver/i2s.h>
 #include <algorithm>
 #include <cstring>
@@ -15,111 +14,20 @@
 namespace
 {
 constexpr size_t input_size = 16 * 1024;
-constexpr size_t max_download = 32 * 1024 * 1024;
-constexpr unsigned long read_timeout_ms = 3000;
-
 class Mp3Source
 {
 public:
-  bool open(const char *function, const char *url, const char *root_ca,
-            const uint8_t *builtin_tone, size_t builtin_tone_size)
-  {
-  Serial.print("url ");
-  Serial.println(url);
-    if (std::strcmp(function, "play_id") == 0)
-    {
-      if (std::strcmp(url, "sample") == 0)
-      {
-        memory = builtin_tone;
-        remaining = builtin_tone_size;
-        return true;
-      }
-      return false;
-    }
-    if (std::strncmp(url, "https://", 8) == 0)
-    {
-      if (!root_ca || !*root_ca) return false;
-      secure.setCACert(root_ca);
-      secure.setHandshakeTimeout(3);
-      connection = &secure;
-    }
-    else if (std::strncmp(url, "http://", 7) == 0)
-      connection = &plain;
-    else
-      return false;
-
-    http.setConnectTimeout(3000);
-    http.setTimeout(3000);
-    http.setFollowRedirects(HTTPC_DISABLE_FOLLOW_REDIRECTS);
-    if (!http.begin(*connection, url)) return false;
-    const char *headers[] = {"Transfer-Encoding"};
-    http.collectHeaders(headers, 1);
-    if (http.GET() != HTTP_CODE_OK || http.header("Transfer-Encoding").length() != 0)
-      return false;
-    const int size = http.getSize();
-    if (size > static_cast<int>(max_download)) return false;
-    remaining = size < 0 ? max_download : static_cast<size_t>(size);
-    bounded = size >= 0;
-    stream = http.getStreamPtr();
-    return stream != nullptr;
-  }
-
-  size_t read(uint8_t *buffer, size_t count, QueueHandle_t requests)
-  {
-    count = std::min(count, remaining);
-    if (memory)
-    {
-      std::memcpy(buffer, memory, count);
-      memory += count;
-      remaining -= count;
-      return count;
-    }
-    size_t read_count = 0;
-    const unsigned long started = millis();
-    unsigned long last_data = started;
-    while (read_count < count && uxQueueMessagesWaiting(requests) == 0)
-    {
-      const int available = stream->available();
-      if (available > 0)
-      {
-        const int n = stream->read(buffer + read_count, std::min(count - read_count, static_cast<size_t>(available)));
-        if (n > 0)
-        {
-          read_count += static_cast<size_t>(n);
-          last_data = millis();
-          continue;
-        }
-      }
-      if (!http.connected()) break;
-      if (millis() - last_data >= read_timeout_ms || millis() - started >= 5000) { failed = true; break; }
-      delay(5);
-    }
-    remaining -= read_count;
-    if (!bounded && remaining == 0) failed = true;
-    if (bounded && read_count < count && uxQueueMessagesWaiting(requests) == 0)
-      failed = true;
-    return read_count;
-  }
-
-  bool error() const { return failed; }
-  ~Mp3Source() { http.end(); }
-
+  bool open(const char *path) { file = SPIFFS.open(path, FILE_READ); return !!file; }
+  size_t read(uint8_t *buffer, size_t count, QueueHandle_t) { return file.read(buffer, count); }
+  bool error() const { return false; }
 private:
-  HTTPClient http;
-  WiFiClient plain;
-  WiFiClientSecure secure;
-  WiFiClient *connection = nullptr;
-  WiFiClient *stream = nullptr;
-  const uint8_t *memory = nullptr;
-  size_t remaining = 0;
-  bool bounded = false;
-  bool failed = false;
+  File file;
 };
 }
 
 bool Mp3Player::begin(const char *ca)
 {
-  root_ca = ca;
+  (void)ca;
   const bool pdm = bclk < 0;
   if (mute >= 0) { pinMode(mute, OUTPUT); digitalWrite(mute, LOW); }
   i2s_config_t config{};
@@ -173,7 +81,11 @@ bool Mp3Player::submit(const char *function, const char *url, const char *comman
   std::strcpy(request.function, function);
   std::strcpy(request.url, url);
   std::strcpy(request.command_id, command_id);
-  return xQueueSend(requests, &request, 0) == pdTRUE;
+  const bool temporary = std::strcmp(function, "play_url") == 0;
+  if (temporary && temp_busy.exchange(true)) return false;
+  if (xQueueSend(requests, &request, 0) == pdTRUE) return true;
+  if (temporary) temp_busy.store(false);
+  return false;
 }
 
 bool Mp3Player::poll(AudioResult &result)
@@ -186,14 +98,23 @@ void Mp3Player::stop()
   if (!requests) return;
   Request request{};
   std::strcpy(request.function, "stop_play");
-  xQueueReset(requests);
+  Request pending{};
+  while (xQueueReceive(requests, &pending, 0) == pdTRUE)
+  {
+    finish(pending, "MP3 playback interrupted", false);
+    if (std::strcmp(pending.function, "play_url") == 0)
+    {
+      SPIFFS.remove("/.transfer.mp3");
+      temp_busy.store(false);
+    }
+  }
   if (xQueueSend(requests, &request, 0) != pdTRUE)
     Serial.println("Unable to stop sound: audio queue is full");
 }
 
 void Mp3Player::taskEntry(void *arg) { static_cast<Mp3Player *>(arg)->run(); }
 
-void Mp3Player::finish(const Request &request, const char *error)
+void Mp3Player::finish(const Request &request, const char *error, bool wait)
 {
   if (!request.command_id[0]) return;
   AudioResult result{};
@@ -201,7 +122,8 @@ void Mp3Player::finish(const Request &request, const char *error)
   std::strcpy(result.function, request.function);
   result.ok = !error;
   if (error) std::strncpy(result.error, error, sizeof(result.error) - 1);
-  xQueueSend(results, &result, portMAX_DELAY);
+  if (xQueueSend(results, &result, wait ? portMAX_DELAY : 0) != pdTRUE)
+    Serial.println("Unable to queue audio result");
 }
 
 void Mp3Player::silence()
@@ -220,50 +142,22 @@ void Mp3Player::run()
     silence();
     if (std::strcmp(request.function, "stop_play") == 0)
       finish(request, nullptr);
-    else if (std::strcmp(request.function, "play_id") == 0 && std::strcmp(request.url, "tone") == 0 && !builtin_tone)
-      tone(request);
     else
-      play(request);
-  }
-}
-
-void Mp3Player::tone(const Request &request)
-{
-  const bool pdm = bclk < 0;
-  if (i2s_set_clk(I2S_NUM_0, 16000, I2S_BITS_PER_SAMPLE_16BIT, pdm ? I2S_CHANNEL_MONO : I2S_CHANNEL_STEREO) != ESP_OK)
-  {
-    finish(request, "Sound output setup failed");
-    return;
-  }
-  int16_t samples[256];
-  for (int i = 0; i < 128; ++i)
-  {
-    const int16_t value = i % 16 < 8 ? 3000 : -3000;
-    if (pdm) samples[i] = value;
-    else samples[2 * i] = samples[2 * i + 1] = value;
-  }
-  bool started = false;
-  if (mute >= 0) digitalWrite(mute, HIGH);
-  for (int i = 0; i < 25 && uxQueueMessagesWaiting(requests) == 0; ++i)
-  {
-    size_t written = 0;
-    const size_t bytes = 128 * (pdm ? 1 : 2) * sizeof(int16_t);
-    if (i2s_write(I2S_NUM_0, samples, bytes, &written, pdMS_TO_TICKS(200)) != ESP_OK || written != bytes)
     {
-      if (started) Serial.println("Sound output failed during playback");
-      break;
+      play(request);
+      if (std::strcmp(request.function, "play_url") == 0)
+      {
+        SPIFFS.remove("/.transfer.mp3");
+        temp_busy.store(false);
+      }
     }
-    if (!started) { finish(request, nullptr); started = true; }
   }
-  if (!started) finish(request, "Sound output failed or interrupted");
-  if (started && uxQueueMessagesWaiting(requests) == 0) delay(50);
-  silence();
 }
 
 bool Mp3Player::play(const Request &request)
 {
   Mp3Source source;
-  if (!source.open(request.function, request.url, root_ca, builtin_tone, builtin_tone_size))
+  if (!source.open(request.url))
   {
     finish(request, "Cannot open MP3 source");
     return false;

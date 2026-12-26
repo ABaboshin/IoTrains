@@ -114,8 +114,10 @@ namespace railschema {
         Parameters()= default;
         virtual ~Parameters() = default;
 
+        std::optional<int64_t> maximum_size;
         std::optional<std::vector<std::string>> sound_ids;
         std::optional<Speed> speed;
+        std::optional<std::string> transport;
     };
 
     enum class CapabilityType : int { DETECTOR, LIGHT, OTA, PLAYER, PLAY_ID, PLAY_URL, STOP_PLAY, SWITCH, TRAIN, TURNOUT };
@@ -340,14 +342,18 @@ namespace railschema {
     }
 
     inline void from_json(const json & j, Parameters& x) {
+        x.maximum_size = get_stack_optional<int64_t>(j, "maximumSize");
         x.sound_ids = get_stack_optional<std::vector<std::string>>(j, "soundIds");
         x.speed = get_stack_optional<Speed>(j, "speed");
+        x.transport = get_stack_optional<std::string>(j, "transport");
     }
 
     inline void to_json(json & j, const Parameters & x) {
         j = json::object();
+        j["maximumSize"] = x.maximum_size;
         j["soundIds"] = x.sound_ids;
         j["speed"] = x.speed;
+        j["transport"] = x.transport;
     }
 
     inline void from_json(const json & j, Capability& x) {

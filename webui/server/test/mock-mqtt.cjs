@@ -36,7 +36,7 @@ Module._load = function (request, parent, isMain) {
             { id: "motor", type: "train", value: "", operations: ["move_forward", "move_backward", "break"], parameters: { speed: { minimum: 0, maximum: 100 } } },
             { id: "switch", type: "switch", value: "", operations: ["on", "off"], parameters: {} }
           ] }, { id: "train", capabilities: [
-            { id: "ota", type: "ota", value: "", operations: ["update"], parameters: {} }
+            { id: "ota", type: "ota", value: "", operations: ["update"], parameters: { transport: null, maximumSize: null } }
           ] }]
         })));
         client.emit("message", "report/other", Buffer.from(JSON.stringify({

@@ -4,7 +4,10 @@ import { useState } from 'react';
 export function useCommand(deviceId: string) {
   const [message, setMessage] = useState('');
   async function send(command: Command) {
-    setMessage('Waiting for device acknowledgement…');
+    setMessage(command.discriminator === 'Mp3Command' && command.function === 'play_url'
+      ? 'Downloading and sending audio to the device…'
+      : command.discriminator === 'OtaCommand' ? 'Sending firmware to the device…'
+      : 'Waiting for device acknowledgement…');
     try {
       const response = await fetch(`/api/v1/device/${encodeURIComponent(deviceId)}`, {
         method: 'PUT',
@@ -17,7 +20,11 @@ export function useCommand(deviceId: string) {
       } else if (body.status === 'executed' &&
                  typeof body.commandId === 'string' &&
                  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.commandId)) {
-        setMessage('Command executed.');
+        setMessage(command.discriminator === 'OtaCommand'
+          ? 'Firmware update acknowledged.'
+          : command.discriminator === 'Mp3Command' && command.function !== 'stop_play'
+          ? 'Playback started.'
+          : 'Command executed.');
       } else {
         setMessage('Could not confirm command execution.');
       }

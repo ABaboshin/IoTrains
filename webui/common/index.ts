@@ -55,8 +55,10 @@ export enum Function {
 }
 
 export interface Parameters{
-    soundIds?: string[] | null;
-    speed?:    null | Speed;
+    maximumSize?: number | null;
+    soundIds?:    string[] | null;
+    speed?:       null | Speed;
+    transport?:   null | string;
     [property: string]: any;
 }
 
@@ -435,8 +437,10 @@ const typeMap: any = {
         { json: "value", js: "value", typ: "" },
     ], "any"),
     "Parameters": o([
+        { json: "maximumSize", js: "maximumSize", typ: u(undefined, u(0, null)) },
         { json: "soundIds", js: "soundIds", typ: u(undefined, u(a(""), null)) },
         { json: "speed", js: "speed", typ: u(undefined, u(null, r("Speed"))) },
+        { json: "transport", js: "transport", typ: u(undefined, u(null, "")) },
     ], "any"),
     "Speed": o([
         { json: "maximum", js: "maximum", typ: 0 },

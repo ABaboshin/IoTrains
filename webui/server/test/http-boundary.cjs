@@ -99,6 +99,10 @@ async function main() {
     assert.equal(acknowledgement.status, "executed");
     assert.match(acknowledgement.commandId, /^[0-9a-f-]{36}$/);
     assert.equal(response.headers.get("access-control-allow-origin"), null);
+    response = await send("train", { discriminator: "OtaCommand", function: "update", url: "http://192.0.2.1:8080/train.bin" });
+    assert.equal(response.status, 200);
+    response = await send("train", { discriminator: "OtaCommand", function: "update", url: "server-file:123--train.bin" });
+    assert.equal(response.status, 400);
     response = await send("train", { discriminator: "TrainCommand", function: "break", speed: 0 });
     assert.equal(response.status, 422);
     assert.equal((await response.json()).error, "Motor error");

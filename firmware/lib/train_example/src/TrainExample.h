@@ -3,6 +3,8 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <PubSubClient.h>
+#include <SPIFFS.h>
+#include <cstdio>
 #include "AudioResult.h"
 
 class TrainHardware
@@ -15,6 +17,7 @@ public:
   virtual bool sound(const char *function, const char *url, const char *command_id) = 0;
   virtual bool soundResult(AudioResult &result) = 0;
   virtual void stopSound() = 0;
+  virtual bool temporarySoundBusy() const { return false; }
 };
 
 class TrainMotor
@@ -71,8 +74,18 @@ public:
 
 private:
   void onMessage(char *topic, byte *payload, unsigned int length);
+  void onCommand(byte *payload, unsigned int length);
   void report();
   void reconnect();
+  void audioMessage(byte *payload, unsigned int length);
+  void audioAck(const char *id, uint32_t offset, const char *error = nullptr);
+  void transferAck(const char *topic_prefix, const char *id, uint32_t offset, const char *error);
+  void cancelTransfer(const char *error, bool notify);
+  void firmwareMessage(byte *payload, unsigned int length);
+  void firmwareAck(const char *id, uint32_t offset, const char *error = nullptr);
+  void cancelFirmware(const char *error, bool notify);
+  void catalogSounds();
+  bool knownSound(const char *name) const;
   void sendResult(const char *command_id, const char *function, bool ok,
                   const char *description, bool train_command = false,
                   int commanded_speed = 0, const char *direction = "stop");
@@ -85,4 +98,17 @@ private:
   bool hardware_ready = false;
   bool network_ready = false;
   bool was_connected = false;
+  bool filesystem_ready = false;
+  static constexpr size_t max_sounds = 16;
+  char sounds[max_sounds][max_sound_filename_length + 1]{};
+  size_t sound_count = 0;
+  FILE *transfer_file = nullptr;
+  char transfer_id[37]{};
+  uint32_t transfer_size = 0;
+  uint32_t transfer_offset = 0;
+  unsigned long transfer_activity = 0;
+  char firmware_id[37]{};
+  uint32_t firmware_size = 0;
+  uint32_t firmware_offset = 0;
+  unsigned long firmware_activity = 0;
 };

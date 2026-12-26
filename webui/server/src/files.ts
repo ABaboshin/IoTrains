@@ -9,6 +9,26 @@ const extensions: Record<FileKind, string> = { audio: ".mp3", firmware: ".bin" }
 const maxFileSize = 32 * 1024 * 1024;
 const storedName = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}--[a-z0-9_. -]+$/i;
 
+export class InvalidHostedFileError extends Error {}
+
+export async function readStoredFile(reference: string, kind: FileKind, limit: number): Promise<Buffer> {
+  const filename = reference.slice("server-file:".length);
+  if (!reference.startsWith("server-file:") || !storedName.test(filename) ||
+      path.extname(filename).toLowerCase() !== extensions[kind]) {
+    throw new InvalidHostedFileError(`Invalid hosted ${kind} reference`);
+  }
+  const directory = path.resolve(process.env.FILES_DIRECTORY || path.join(process.cwd(), "files"));
+  const file = path.join(directory, kind, filename);
+  const stat = await fs.promises.lstat(file);
+  if (!stat.isFile() || stat.size === 0 || stat.size > limit) {
+    throw new InvalidHostedFileError(`Hosted ${kind} file is invalid or too large`);
+  }
+  const contents = await fs.promises.readFile(file);
+  if (contents.length === 0 || contents.length > limit)
+    throw new InvalidHostedFileError(`Hosted ${kind} file is invalid or too large`);
+  return contents;
+}
+
 function isKind(value: string): value is FileKind {
   return value === "audio" || value === "firmware";
 }
@@ -44,21 +64,18 @@ export function registerFileRoutes(app: express.Express): void {
     if (!isKind(req.params.kind)) { res.status(404).json({ error: "Unknown file category" }); return; }
     next();
   };
-  const requireBase: RequestHandler = (_req, res, next) => {
-    if (!base) { res.status(503).json({ error: "Configure PUBLIC_FILE_BASE_URL to use hosted files" }); return; }
-    next();
-  };
   function fileInfo(kind: FileKind, filename: string) {
     return {
       name: filename.slice(38),
-      url: `${base}/files/${kind}/${encodeURIComponent(filename)}`
+      url: base ? `${base}/files/${kind}/${encodeURIComponent(filename)}` : `server-file:${filename}`,
+      id: `server-file:${filename}`
     };
   }
   function validName(kind: FileKind, filename: string): boolean {
     return storedName.test(filename) && path.extname(filename).toLowerCase() === extensions[kind];
   }
 
-  app.get("/api/v1/files/:kind", checkKind, requireBase, async (req, res) => {
+  app.get("/api/v1/files/:kind", checkKind, async (req, res) => {
     const kind = req.params.kind as FileKind;
     try {
       const entries = await fs.promises.readdir(path.join(directory, kind), { withFileTypes: true });
@@ -72,7 +89,7 @@ export function registerFileRoutes(app: express.Express): void {
     }
   });
 
-  app.post("/api/v1/files/:kind", checkKind, requireBase, (req, res) => {
+  app.post("/api/v1/files/:kind", checkKind, (req, res) => {
     if (req.get("X-IoTrains-Upload") !== "1") {
       res.status(403).json({ error: "Upload request header is required" });
       return;

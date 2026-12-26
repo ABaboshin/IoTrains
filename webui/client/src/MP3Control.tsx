@@ -18,7 +18,7 @@ export const MP3Control: FunctionComponent<DeviceInfo> = (mp3: DeviceInfo) =>
               function: Function.PlayURL,
               discriminator: "Mp3Command",
               url
-            })}>Play URL</Button></div>
+            })}>Send and play</Button></div>
       </Box>
     }
 
@@ -29,7 +29,7 @@ export const MP3Control: FunctionComponent<DeviceInfo> = (mp3: DeviceInfo) =>
           function: Function.PlayID,
           discriminator: "Mp3Command",
           url: x
-        })}>Play built-in {x}</Button>
+        })}>Play {x}</Button>
         )}</Box>
     }
 

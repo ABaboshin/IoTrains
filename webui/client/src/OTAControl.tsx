@@ -10,7 +10,8 @@ export const OTAControl: FunctionComponent<DeviceInfo> = (ota: DeviceInfo) =>
     const { send, message } = useCommand(ota.device.id);
 
   return (<Box className="control-stack">
-            <HostedFilePicker kind="firmware" value={url} onChange={setUrl} />
+            <HostedFilePicker kind="firmware" value={url} onChange={setUrl}
+              useLocalReference={ota.device.capabilities.some(x => x.type === 'ota' && x.parameters.transport === 'mqtt')} />
             <div><Button variant="contained" onClick={() => send({
               function: Function.Update,
               discriminator: "OtaCommand",

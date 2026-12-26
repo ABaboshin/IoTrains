@@ -36,7 +36,11 @@ public:
   bool loop() { return online; }
   void send(const char *topic, const char *payload)
   {
-    std::string t(topic), p(payload);
+    send(topic, std::string(payload));
+  }
+  void send(const char *topic, std::string p)
+  {
+    std::string t(topic);
     callback(&t[0], reinterpret_cast<byte *>(&p[0]), static_cast<unsigned int>(p.size()));
   }
 };

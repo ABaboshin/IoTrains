@@ -25,6 +25,21 @@ assert(!validDevice({
     { id: "bad", type: "invalid", value: "fwd", operations: [], parameters: {} }
   ]
 }));
+assert(validDevice({
+  id: "train",
+  capabilities: [{ id: "ota", type: "ota", value: "", operations: ["update"],
+    parameters: { transport: "mqtt", maximumSize: 2097152 } }]
+}));
+assert(validDevice({
+  id: "train",
+  capabilities: [{ id: "ota", type: "ota", value: "", operations: ["update"],
+    parameters: { transport: null, maximumSize: null } }]
+}));
+assert(!validDevice({
+  id: "train",
+  capabilities: [{ id: "ota", type: "ota", value: "", operations: ["update"],
+    parameters: { transport: "mqtt", maximumSize: 0 } }]
+}));
 
 const validTrain = ajv.getSchema("traincommand.json");
 for (const speed of [0, 100]) assert(validTrain({ speed }));

@@ -6,9 +6,6 @@
 
 namespace pins = iotrains_config::ai_board;
 
-extern const uint8_t seoul_metro_start[] asm("_binary_assets_seoul_metro_mp3_start");
-extern const uint8_t seoul_metro_end[] asm("_binary_assets_seoul_metro_mp3_end");
-
 class AiHardware : public TrainHardware
 {
   static constexpr uint8_t address = 0x60;
@@ -16,10 +13,7 @@ class AiHardware : public TrainHardware
                    pins::motor::input_a_ledc_channel, pins::motor::input_b_ledc_channel};
   uint8_t ledout = 0;
   Mp3Player audio{pins::audio::data_out_gpio, pins::audio::bclk_gpio,
-                  pins::audio::lrclk_gpio, pins::audio::mute_gpio,
-                  seoul_metro_start, reinterpret_cast<uintptr_t>(seoul_metro_end) -
-                                         reinterpret_cast<uintptr_t>(seoul_metro_start)};
-  const char *root_ca = nullptr;
+                  pins::audio::lrclk_gpio, pins::audio::mute_gpio};
   bool lights_ready = false;
 
   bool writeRegister(uint8_t reg, uint8_t value)
@@ -33,7 +27,6 @@ class AiHardware : public TrainHardware
   }
 
 public:
-  void setAudioRootCa(const char *ca) { root_ca = ca; }
   bool beginLights()
   {
     if (lights_ready) return true;
@@ -56,7 +49,7 @@ public:
   bool begin() override
   {
     if (!drive.begin() || !beginLights()) return false;
-    return audio.begin(root_ca);
+    return audio.begin(nullptr);
   }
 
   void motor(int speed) override { drive.set(speed); }
@@ -72,6 +65,7 @@ public:
   bool sound(const char *function, const char *url, const char *id) override { return audio.submit(function, url, id); }
   bool soundResult(AudioResult &result) override { return audio.poll(result); }
   void stopSound() override { audio.stop(); }
+  bool temporarySoundBusy() const override { return audio.tempBusy(); }
 };
 
 #if __has_include("config.h")
@@ -117,7 +111,6 @@ void setup()
 #ifdef TRAIN_NETWORK_UNCONFIGURED
   Serial.println("Set up src/train_network.h before connecting to Wi-Fi");
 #endif
-  // hardware.setAudioRootCa(network.audio_ca_cert);
   train->begin();
 }
 

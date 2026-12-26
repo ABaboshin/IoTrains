@@ -4,6 +4,7 @@ import { Command, Convert, ControlUnit, State, DeviceInfo, Device, Event, Capabi
 import { connect } from "mqtt";
 import { randomUUID } from "crypto";
 import { registerFileRoutes } from "./files";
+import { FileTransferError, loadFile, transferFile } from "./file-transfer";
 
 const PORT = Number(process.env.PORT ?? 3001);
 const HOST = process.env.HOST || "127.0.0.1";
@@ -37,6 +38,7 @@ interface PendingCommand {
   finish: (status: number, body: object) => void;
 }
 const pending = new Map<string, PendingCommand>();
+const activeTransfers = new Map<string, { kind: "audio" | "firmware"; controller: AbortController }>();
 const availability = new Map<string, boolean>();
 const lastSeen = new Map<string, number>();
 let subscriptionsReady = false;
@@ -44,7 +46,7 @@ let subscriptionsReady = false;
 client.on("connect", () => {
   console.log("connected");
   subscriptionsReady = false;
-  client.subscribe([`${reportQueue}/+`, `${stateQueue}/+`, `${eventQueue}/+`, `${ackQueue}/+`, `${availabilityPrefix}+`], (error, granted) => {
+  client.subscribe([`${reportQueue}/+`, `${stateQueue}/+`, `${eventQueue}/+`, `${ackQueue}/+`, `${availabilityPrefix}+`, "audioack/+", "firmwareack/+"], (error, granted) => {
     if (error || !granted || granted.some(item => item.qos === 128)) {
       console.warn("MQTT subscriptions failed", error?.message ?? "subscription rejected");
       return;
@@ -59,6 +61,7 @@ function onDisconnect() {
   for (const command of Array.from(pending.values())) {
     command.finish(503, { error: "MQTT connection lost; execution is unknown" });
   }
+  for (const transfer of activeTransfers.values()) transfer.controller.abort();
 }
 client.on("offline", onDisconnect);
 client.on("close", onDisconnect);
@@ -115,6 +118,7 @@ client.on("message", (topic, message) => {
             command.finish(503, { error: "Device went offline; execution is unknown" });
           }
         }
+        for (const device of unit?.devices ?? []) activeTransfers.get(device.id)?.controller.abort();
       }
     }
   } catch {
@@ -159,7 +163,7 @@ function validTopicId(id: string): boolean {
   return id.length > 0 && Buffer.byteLength(id, "utf8") <= 128 && !/[\/+#\u0000]/.test(id);
 }
 
-app.put("/api/v1/device/:id", (req, res) => {
+app.put("/api/v1/device/:id", async (req, res) => {
   const matchingUnits = Array.from(units.values()).filter(unit =>
     unit.devices.some(device => device.id === req.params.id));
   if (matchingUnits.length === 0) {
@@ -207,6 +211,47 @@ app.put("/api/v1/device/:id", (req, res) => {
   }
 
   const commandId = randomUUID();
+  const transferKind = command.discriminator === "Mp3Command" && command.function === Operation.PlayURL
+    ? "audio" : command.discriminator === "OtaCommand" && capabilities[0].parameters.transport === "mqtt"
+    ? "firmware" : undefined;
+  if (command.discriminator === "OtaCommand" && !transferKind && command.url.startsWith("server-file:")) {
+    res.status(400).json({ error: "Configure PUBLIC_FILE_BASE_URL for URL-based OTA devices" });
+    return;
+  }
+  const controller = new AbortController();
+  const active = activeTransfers.get(req.params.id);
+  if (active?.kind === "audio" && command.discriminator === "Mp3Command" && command.function === Operation.StopPlay) {
+    active.controller.abort();
+  } else if (active && (active.kind === "firmware" || transferKind || command.discriminator === "Mp3Command" || command.discriminator === "OtaCommand")) {
+    res.status(409).json({ error: `A ${active.kind} transfer is already in progress` });
+    return;
+  }
+  if (transferKind && (command.discriminator === "Mp3Command" || command.discriminator === "OtaCommand")) {
+    activeTransfers.set(req.params.id, { kind: transferKind, controller });
+    res.once("close", () => {
+      if (!res.writableEnded && client.connected)
+        client.publish(`${transferKind}/${req.params.id}`, Buffer.from(`X${commandId}`));
+      controller.abort();
+      if (activeTransfers.get(req.params.id)?.controller === controller) activeTransfers.delete(req.params.id);
+    });
+    try {
+      const file = await loadFile(command.url, transferKind, controller.signal);
+      if (!client.connected || !isOnline(matchingUnits[0].id))
+        throw new FileTransferError(`Device went offline before ${transferKind} transfer`, 409);
+      await transferFile(client, transferKind, req.params.id, commandId, file, controller.signal);
+      if (controller.signal.aborted) return;
+    } catch (error) {
+      if (!res.destroyed) {
+        const disconnected = error instanceof FileTransferError && error.status === 499 &&
+          !isOnline(matchingUnits[0].id);
+        const status = disconnected ? 503 : error instanceof FileTransferError ? error.status : 500;
+        if (!(error instanceof FileTransferError)) console.error(`${transferKind} transfer failed`, error);
+        res.status(status).json({ error: disconnected ? `Device or MQTT disconnected during ${transferKind} transfer` :
+          error instanceof FileTransferError ? error.message : `${transferKind} transfer failed` });
+      }
+      return;
+    }
+  }
   const timer = setTimeout(() => {
     const command = pending.get(commandId);
     if (command) command.finish(504, { commandId, error: "Device acknowledgement timed out; execution is unknown" });
@@ -216,13 +261,23 @@ app.put("/api/v1/device/:id", (req, res) => {
     finish: (status, body) => {
       if (!pending.delete(commandId)) return;
       clearTimeout(timer);
+      if (transferKind && status !== 200 && client.connected)
+        client.publish(`${transferKind}/${req.params.id}`, Buffer.from(`X${commandId}`));
       res.status(status).json(body);
     }
   });
+  if (transferKind) controller.signal.addEventListener("abort", () => {
+    const command = pending.get(commandId);
+    if (command && !res.destroyed)
+      command.finish(499, { commandId, error: `${transferKind} request cancelled; execution status is unknown` });
+  }, { once: true });
   res.on("close", () => {
     if (pending.delete(commandId)) clearTimeout(timer);
   });
-  client.publish(req.params.id, JSON.stringify({ ...req.body, commandId, capabilityId: capabilities[0].id }), (error) => {
+  const topic = transferKind ? `${transferKind}/${req.params.id}` : req.params.id;
+  const payload = transferKind ? Buffer.from(`E${commandId}`) :
+    JSON.stringify({ ...req.body, commandId, capabilityId: capabilities[0].id });
+  client.publish(topic, payload, (error) => {
     if (error) {
       console.warn("MQTT publish failed:", error.message);
       const command = pending.get(commandId);

@@ -1,3 +1,4 @@
+"use strict";
 // To parse this data:
 //
 //   import { Convert, Function, CapabilityType, ControlUnit, DeviceInfo, State, Acknowledgement, TrainState, EventType, Event, TrainCommand, Mp3Command, LightCommand, OtaCommand } from "./file";
@@ -18,7 +19,9 @@
 //
 // These functions will throw an error if the JSON doesn't
 // match the expected interface, even if the JSON is valid.
-export var Function;
+exports.__esModule = true;
+exports.Convert = exports.EventType = exports.Direction = exports.CapabilityType = exports.Function = void 0;
+var Function;
 (function (Function) {
     Function["Break"] = "break";
     Function["MoveBackward"] = "move_backward";
@@ -31,8 +34,8 @@ export var Function;
     Function["TurnoutPos1"] = "turnout_pos1";
     Function["TurnoutPos2"] = "turnout_pos2";
     Function["Update"] = "update";
-})(Function || (Function = {}));
-export var CapabilityType;
+})(Function = exports.Function || (exports.Function = {}));
+var CapabilityType;
 (function (CapabilityType) {
     CapabilityType["Detector"] = "detector";
     CapabilityType["Light"] = "light";
@@ -44,112 +47,117 @@ export var CapabilityType;
     CapabilityType["Switch"] = "switch";
     CapabilityType["Train"] = "train";
     CapabilityType["Turnout"] = "turnout";
-})(CapabilityType || (CapabilityType = {}));
-export var Direction;
+})(CapabilityType = exports.CapabilityType || (exports.CapabilityType = {}));
+var Direction;
 (function (Direction) {
     Direction["Backward"] = "backward";
     Direction["Forward"] = "forward";
     Direction["Stop"] = "stop";
-})(Direction || (Direction = {}));
-export var EventType;
+})(Direction = exports.Direction || (exports.Direction = {}));
+var EventType;
 (function (EventType) {
     EventType["Train"] = "train";
-})(EventType || (EventType = {}));
+})(EventType = exports.EventType || (exports.EventType = {}));
 // Converts JSON strings to/from your types
 // and asserts the results of JSON.parse at runtime
-export class Convert {
-    static toFunction(json) {
+var Convert = /** @class */ (function () {
+    function Convert() {
+    }
+    Convert.toFunction = function (json) {
         return cast(JSON.parse(json), r("Function"));
-    }
-    static functionToJson(value) {
+    };
+    Convert.functionToJson = function (value) {
         return JSON.stringify(uncast(value, r("Function")), null, 2);
-    }
-    static toCapabilityType(json) {
+    };
+    Convert.toCapabilityType = function (json) {
         return cast(JSON.parse(json), r("CapabilityType"));
-    }
-    static capabilityTypeToJson(value) {
+    };
+    Convert.capabilityTypeToJson = function (value) {
         return JSON.stringify(uncast(value, r("CapabilityType")), null, 2);
-    }
-    static toControlUnit(json) {
+    };
+    Convert.toControlUnit = function (json) {
         return cast(JSON.parse(json), r("ControlUnit"));
-    }
-    static controlUnitToJson(value) {
+    };
+    Convert.controlUnitToJson = function (value) {
         return JSON.stringify(uncast(value, r("ControlUnit")), null, 2);
-    }
-    static toDeviceInfo(json) {
+    };
+    Convert.toDeviceInfo = function (json) {
         return cast(JSON.parse(json), r("DeviceInfo"));
-    }
-    static deviceInfoToJson(value) {
+    };
+    Convert.deviceInfoToJson = function (value) {
         return JSON.stringify(uncast(value, r("DeviceInfo")), null, 2);
-    }
-    static toState(json) {
+    };
+    Convert.toState = function (json) {
         return cast(JSON.parse(json), r("State"));
-    }
-    static stateToJson(value) {
+    };
+    Convert.stateToJson = function (value) {
         return JSON.stringify(uncast(value, r("State")), null, 2);
-    }
-    static toAcknowledgement(json) {
+    };
+    Convert.toAcknowledgement = function (json) {
         return cast(JSON.parse(json), r("Acknowledgement"));
-    }
-    static acknowledgementToJson(value) {
+    };
+    Convert.acknowledgementToJson = function (value) {
         return JSON.stringify(uncast(value, r("Acknowledgement")), null, 2);
-    }
-    static toTrainState(json) {
+    };
+    Convert.toTrainState = function (json) {
         return cast(JSON.parse(json), r("TrainState"));
-    }
-    static trainStateToJson(value) {
+    };
+    Convert.trainStateToJson = function (value) {
         return JSON.stringify(uncast(value, r("TrainState")), null, 2);
-    }
-    static toEventType(json) {
+    };
+    Convert.toEventType = function (json) {
         return cast(JSON.parse(json), r("EventType"));
-    }
-    static eventTypeToJson(value) {
+    };
+    Convert.eventTypeToJson = function (value) {
         return JSON.stringify(uncast(value, r("EventType")), null, 2);
-    }
-    static toEvent(json) {
+    };
+    Convert.toEvent = function (json) {
         return cast(JSON.parse(json), r("Event"));
-    }
-    static eventToJson(value) {
+    };
+    Convert.eventToJson = function (value) {
         return JSON.stringify(uncast(value, r("Event")), null, 2);
-    }
-    static toTrainCommand(json) {
+    };
+    Convert.toTrainCommand = function (json) {
         return cast(JSON.parse(json), r("TrainCommand"));
-    }
-    static trainCommandToJson(value) {
+    };
+    Convert.trainCommandToJson = function (value) {
         return JSON.stringify(uncast(value, r("TrainCommand")), null, 2);
-    }
-    static toMp3Command(json) {
+    };
+    Convert.toMp3Command = function (json) {
         return cast(JSON.parse(json), r("Mp3Command"));
-    }
-    static mp3CommandToJson(value) {
+    };
+    Convert.mp3CommandToJson = function (value) {
         return JSON.stringify(uncast(value, r("Mp3Command")), null, 2);
-    }
-    static toLightCommand(json) {
+    };
+    Convert.toLightCommand = function (json) {
         return cast(JSON.parse(json), r("LightCommand"));
-    }
-    static lightCommandToJson(value) {
+    };
+    Convert.lightCommandToJson = function (value) {
         return JSON.stringify(uncast(value, r("LightCommand")), null, 2);
-    }
-    static toOtaCommand(json) {
+    };
+    Convert.toOtaCommand = function (json) {
         return cast(JSON.parse(json), r("OtaCommand"));
-    }
-    static otaCommandToJson(value) {
+    };
+    Convert.otaCommandToJson = function (value) {
         return JSON.stringify(uncast(value, r("OtaCommand")), null, 2);
-    }
-}
-function invalidValue(typ, val, key, parent = '') {
-    const prettyTyp = prettyTypeName(typ);
-    const parentText = parent ? ` on ${parent}` : '';
-    const keyText = key ? ` for key "${key}"` : '';
-    throw Error(`Invalid value${keyText}${parentText}. Expected ${prettyTyp} but got ${JSON.stringify(val)}`);
+    };
+    return Convert;
+}());
+exports.Convert = Convert;
+function invalidValue(typ, val, key, parent) {
+    if (parent === void 0) { parent = ''; }
+    var prettyTyp = prettyTypeName(typ);
+    var parentText = parent ? " on ".concat(parent) : '';
+    var keyText = key ? " for key \"".concat(key, "\"") : '';
+    throw Error("Invalid value".concat(keyText).concat(parentText, ". Expected ").concat(prettyTyp, " but got ").concat(JSON.stringify(val)));
 }
 function prettyTypeName(typ) {
     if (Array.isArray(typ)) {
         if (typ.length === 2 && typ[0] === undefined) {
-            return `an optional ${prettyTypeName(typ[1])}`;
+            return "an optional ".concat(prettyTypeName(typ[1]));
         }
         else {
-            return `one of [${typ.map(a => { return prettyTypeName(a); }).join(", ")}]`;
+            return "one of [".concat(typ.map(function (a) { return prettyTypeName(a); }).join(", "), "]");
         }
     }
     else if (typeof typ === "object" && typ.literal !== undefined) {
@@ -161,21 +169,23 @@ function prettyTypeName(typ) {
 }
 function jsonToJSProps(typ) {
     if (typ.jsonToJS === undefined) {
-        const map = {};
-        typ.props.forEach((p) => map[p.json] = { key: p.js, typ: p.typ });
-        typ.jsonToJS = map;
+        var map_1 = {};
+        typ.props.forEach(function (p) { return map_1[p.json] = { key: p.js, typ: p.typ }; });
+        typ.jsonToJS = map_1;
     }
     return typ.jsonToJS;
 }
 function jsToJSONProps(typ) {
     if (typ.jsToJSON === undefined) {
-        const map = {};
-        typ.props.forEach((p) => map[p.js] = { key: p.json, typ: p.typ });
-        typ.jsToJSON = map;
+        var map_2 = {};
+        typ.props.forEach(function (p) { return map_2[p.js] = { key: p.json, typ: p.typ }; });
+        typ.jsToJSON = map_2;
     }
     return typ.jsToJSON;
 }
-function transform(val, typ, getProps, key = '', parent = '') {
+function transform(val, typ, getProps, key, parent) {
+    if (key === void 0) { key = ''; }
+    if (parent === void 0) { parent = ''; }
     function transformPrimitive(typ, val) {
         if (typeof typ === typeof val)
             return val;
@@ -183,11 +193,11 @@ function transform(val, typ, getProps, key = '', parent = '') {
     }
     function transformUnion(typs, val) {
         // val must validate against one typ in typs
-        const l = typs.length;
-        for (let i = 0; i < l; i++) {
-            const typ = typs[i];
+        var l = typs.length;
+        for (var i = 0; i < l; i++) {
+            var typ_1 = typs[i];
             try {
-                return transform(val, typ, getProps);
+                return transform(val, typ_1, getProps);
             }
             catch (_) { }
         }
@@ -196,19 +206,19 @@ function transform(val, typ, getProps, key = '', parent = '') {
     function transformEnum(cases, val) {
         if (cases.indexOf(val) !== -1)
             return val;
-        return invalidValue(cases.map(a => { return l(a); }), val, key, parent);
+        return invalidValue(cases.map(function (a) { return l(a); }), val, key, parent);
     }
     function transformArray(typ, val) {
         // val must be an array with no invalid elements
         if (!Array.isArray(val))
             return invalidValue(l("array"), val, key, parent);
-        return val.map(el => transform(el, typ, getProps));
+        return val.map(function (el) { return transform(el, typ, getProps); });
     }
     function transformDate(val) {
         if (val === null) {
             return null;
         }
-        const d = new Date(val);
+        var d = new Date(val);
         if (isNaN(d.valueOf())) {
             return invalidValue(l("Date"), val, key, parent);
         }
@@ -218,13 +228,13 @@ function transform(val, typ, getProps, key = '', parent = '') {
         if (val === null || typeof val !== "object" || Array.isArray(val)) {
             return invalidValue(l(ref || "object"), val, key, parent);
         }
-        const result = {};
-        Object.getOwnPropertyNames(props).forEach(key => {
-            const prop = props[key];
-            const v = Object.prototype.hasOwnProperty.call(val, key) ? val[key] : undefined;
+        var result = {};
+        Object.getOwnPropertyNames(props).forEach(function (key) {
+            var prop = props[key];
+            var v = Object.prototype.hasOwnProperty.call(val, key) ? val[key] : undefined;
             result[prop.key] = transform(v, prop.typ, getProps, key, ref);
         });
-        Object.getOwnPropertyNames(val).forEach(key => {
+        Object.getOwnPropertyNames(val).forEach(function (key) {
             if (!Object.prototype.hasOwnProperty.call(props, key)) {
                 result[key] = transform(val[key], additional, getProps, key, ref);
             }
@@ -240,7 +250,7 @@ function transform(val, typ, getProps, key = '', parent = '') {
     }
     if (typ === false)
         return invalidValue(typ, val, key, parent);
-    let ref = undefined;
+    var ref = undefined;
     while (typeof typ === "object" && typ.ref !== undefined) {
         ref = typ.ref;
         typ = typeMap[typ.ref];
@@ -270,19 +280,23 @@ function l(typ) {
 function a(typ) {
     return { arrayItems: typ };
 }
-function u(...typs) {
+function u() {
+    var typs = [];
+    for (var _i = 0; _i < arguments.length; _i++) {
+        typs[_i] = arguments[_i];
+    }
     return { unionMembers: typs };
 }
 function o(props, additional) {
-    return { props, additional };
+    return { props: props, additional: additional };
 }
 function m(additional) {
-    return { props: [], additional };
+    return { props: [], additional: additional };
 }
 function r(name) {
     return { ref: name };
 }
-const typeMap = {
+var typeMap = {
     "ControlUnit": o([
         { json: "devices", js: "devices", typ: a(r("Device")) },
         { json: "id", js: "id", typ: "" },
@@ -299,8 +313,10 @@ const typeMap = {
         { json: "value", js: "value", typ: "" },
     ], "any"),
     "Parameters": o([
+        { json: "maximumSize", js: "maximumSize", typ: u(undefined, u(0, null)) },
         { json: "soundIds", js: "soundIds", typ: u(undefined, u(a(""), null)) },
         { json: "speed", js: "speed", typ: u(undefined, u(null, r("Speed"))) },
+        { json: "transport", js: "transport", typ: u(undefined, u(null, "")) },
     ], "any"),
     "Speed": o([
         { json: "maximum", js: "maximum", typ: 0 },
@@ -386,5 +402,5 @@ const typeMap = {
     ],
     "EventType": [
         "train",
-    ],
+    ]
 };

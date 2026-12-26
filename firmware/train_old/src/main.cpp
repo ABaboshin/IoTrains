@@ -12,17 +12,15 @@ class OldHardware : public TrainHardware
                    pins::motor::input_a_ledc_channel, pins::motor::input_b_ledc_channel};
   Tlc5940 lights;
   Mp3Player audio{pins::audio::piezo_gpio, -1, -1, -1};
-  const char *root_ca = nullptr;
 
 public:
-  void setAudioRootCa(const char *ca) { root_ca = ca; }
   bool begin() override
   {
     if (!drive.begin()) return false;
     pinMode(pins::ledc::tlc5940_vprg_gpio, OUTPUT);
     digitalWrite(pins::ledc::tlc5940_vprg_gpio, LOW);
     lights.init();
-    return audio.begin(root_ca);
+    return audio.begin(nullptr);
   }
   void motor(int speed) override { drive.set(speed); }
   bool light(bool forward, bool on) override
@@ -39,6 +37,7 @@ public:
   bool sound(const char *function, const char *url, const char *id) override { return audio.submit(function, url, id); }
   bool soundResult(AudioResult &result) override { return audio.poll(result); }
   void stopSound() override { audio.stop(); }
+  bool temporarySoundBusy() const override { return audio.tempBusy(); }
 };
 
 #if __has_include("config.h")
@@ -58,7 +57,6 @@ void setup()
 #ifdef TRAIN_NETWORK_UNCONFIGURED
   Serial.println("Set up src/train_network.h before connecting to Wi-Fi");
 #endif
-  hardware.setAudioRootCa(network.audio_ca_cert);
   train.begin();
 }
 

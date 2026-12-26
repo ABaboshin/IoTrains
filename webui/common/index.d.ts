@@ -30,8 +30,10 @@ export declare enum Function {
     Update = "update"
 }
 export interface Parameters {
+    maximumSize?: number | null;
     soundIds?: string[] | null;
     speed?: null | Speed;
+    transport?: null | string;
     [property: string]: any;
 }
 export interface Speed {

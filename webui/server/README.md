@@ -35,8 +35,10 @@ credential variables must be supplied together. If neither is set, the server
 connects anonymously; the broker must still enforce appropriate access controls.
 Configure broker ACLs by device identity: each control unit may publish only
 its own `availability/<control-id>` and `report/<control-id>`, plus
-`state/<device-id>`, `event/<device-id>` and `ack/<device-id>` for its devices.
-It should subscribe only to its own device command topics. The server needs
+`state/<device-id>`, `event/<device-id>`, `ack/<device-id>` and
+`audioack/<device-id>` and `firmwareack/<device-id>` for its devices. It should
+subscribe only to its own device command topics, `audio/<device-id>` and
+`firmware/<device-id>`. The server needs
 access to those topics and permission to publish commands. IDs must be 1-128
 bytes and cannot contain `/`, `+` or `#`. These scoped topics replace the
 previous shared report, state, event and acknowledgement topics.
@@ -51,24 +53,46 @@ the corresponding device can publish its availability, reports and acks.
 
 ## Hosted sound and firmware files
 
-Set `PUBLIC_FILE_BASE_URL` to an HTTP(S) base URL reachable by the devices,
-for example `http://192.168.1.10:3001`. It may include a reverse-proxy path
-prefix. The address must not contain credentials, a query or a fragment; the
-server does not infer it from browser headers or `localhost`. The UI can still
-send manually entered URLs when it is not configured.
+The train examples receive audio and firmware over MQTT; hosted files do not
+require `PUBLIC_FILE_BASE_URL`. Legacy URL-based OTA devices still require it
+to be an HTTP(S) base URL reachable by the devices, for example
+`http://192.168.1.10:3001`. It may include a reverse-proxy path prefix. The
+address must not contain credentials, a query or a fragment.
 
 The UI uploads `.mp3` sound and `.bin` firmware files (up to 32 MiB each) to
 `FILES_DIRECTORY`, defaulting to `files` under the server's working directory.
-Files persist there across restarts. In Docker, mount a persistent volume and
+Files persist there across restarts. MQTT OTA images are limited to 2 MiB.
+In Docker, mount a persistent volume and
 set `FILES_DIRECTORY` to its mount path. The file names are sanitized and
 given unique IDs; uploaded binaries are not validated or signed.
 Uploads use multipart field `file` and require `X-IoTrains-Upload: 1`; this
 header is not a substitute for authentication.
 
-Keep all UI and `/api/v1/files` operations behind the authenticated proxy,
-and allow uploads only to trusted operators. Devices fetch read-only
-`GET /files/audio/...` or `GET /files/firmware/...` without authentication,
-so make only those paths reachable from the trusted device network. The MP3
-firmware requires a configured root CA for HTTPS, and does not support
-redirects or chunked transfer encoding. Ensure any proxy preserves
-`Content-Length` and does not redirect device requests.
+For audio URL requests, the server downloads the entire file (including HTTP
+redirects) and sends it to the train over MQTT in acknowledged chunks. A train
+may reject a file that exceeds its available flash even if the server accepts
+the upload. Playback begins only after the complete file arrives. The server
+can access private network and loopback URLs: **any authorized user can make
+the server request internal services**. Protect command and upload APIs with
+an authenticating, authorizing proxy and restrict outbound network access
+appropriately. MQTT broker ACLs must prevent other clients from forging audio
+or firmware chunks or acknowledgements. Anyone who can publish firmware frames
+can install code on a train: restrict both command and MQTT access. OTA images
+are not signed; image-format validation does not establish authenticity or board
+compatibility.
+
+The audio transfer topic is `audio/<device-id>`. Its binary payloads are:
+`B` followed by JSON `{commandId, size}`, `D` followed by the 36-byte command
+ID, a four-byte big-endian offset, and up to 2048 audio bytes; `E` followed by
+the command ID finishes the transfer, while `X` followed by the ID aborts it.
+The train acknowledges the begin and each chunk on `audioack/<device-id>` as
+JSON `{commandId, offset, ok, error?}`, where offset is the next expected byte.
+The ordinary command acknowledgement reports whether playback started after
+the complete transfer; it does not mean playback finished.
+
+MQTT OTA uses the same framing on `firmware/<device-id>` and
+`firmwareack/<device-id>`. After `E`, the ordinary acknowledgement confirms
+the image was validated and selected for boot; it does not confirm the device
+restarted successfully. The train stops its motor before writing and rejects
+commands during the transfer. Reinstalling the new partition layout initially
+requires a serial flash and replaces the filesystem.
