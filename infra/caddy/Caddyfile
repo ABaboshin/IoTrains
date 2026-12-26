@@ -1,0 +1,11 @@
+http://lights.home {
+	reverse_proxy host.docker.internal:8080
+}
+
+http://iotrains.home {
+	reverse_proxy host.docker.internal:3001
+}
+
+http://emqx.home {
+	reverse_proxy host.docker.internal:18083
+}

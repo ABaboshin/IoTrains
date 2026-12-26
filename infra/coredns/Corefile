@@ -1,0 +1,10 @@
+.:53 {
+	errors
+	hosts /etc/coredns/hosts {
+		ttl 60
+		reload 10s
+		fallthrough
+	}
+	forward . 8.8.8.8
+	cache 30
+}
