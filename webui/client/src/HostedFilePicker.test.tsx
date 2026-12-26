@@ -46,10 +46,13 @@ test('plays an advertised train file by name', async () => {
 
 test('uploads and selects firmware for an update', async () => {
   const firmware = { name: 'train.bin', url: 'http://railway.test/files/firmware/train.bin' };
+  let uploaded = false;
   const fetchMock = jest.spyOn(global, 'fetch').mockImplementation(async (url, options) => {
-    if (url === '/api/v1/files/firmware' && options?.method === 'POST')
+    if (url === '/api/v1/files/firmware' && options?.method === 'POST') {
+      uploaded = true;
       return { ok: true, json: async () => firmware } as Response;
-    if (url === '/api/v1/files/firmware') return { ok: true, json: async () => [] } as Response;
+    }
+    if (url === '/api/v1/files/firmware') return { ok: true, json: async () => uploaded ? [firmware] : [] } as Response;
     return { ok: true, json: async () => ({ status: 'executed', commandId: '12345678-1234-1234-1234-123456789abc' }) } as Response;
   });
 
@@ -67,10 +70,13 @@ test('uploads and selects firmware for an update', async () => {
 
 test('sends an uploaded firmware reference to an MQTT OTA device', async () => {
   const firmware = { name: 'train.bin', url: 'http://railway.test/train.bin', id: 'server-file:123--train.bin' };
+  let uploaded = false;
   const fetchMock = jest.spyOn(global, 'fetch').mockImplementation(async (url, options) => {
-    if (url === '/api/v1/files/firmware' && options?.method === 'POST')
+    if (url === '/api/v1/files/firmware' && options?.method === 'POST') {
+      uploaded = true;
       return { ok: true, json: async () => firmware } as Response;
-    if (url === '/api/v1/files/firmware') return { ok: true, json: async () => [] } as Response;
+    }
+    if (url === '/api/v1/files/firmware') return { ok: true, json: async () => uploaded ? [firmware] : [] } as Response;
     return { ok: true, json: async () => ({ status: 'executed', commandId: '12345678-1234-1234-1234-123456789abc' }) } as Response;
   });
   render(<OTAControl online lastSeen={0} device={{ id: 'train', capabilities: [{

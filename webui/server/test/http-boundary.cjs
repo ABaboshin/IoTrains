@@ -66,7 +66,48 @@ async function main() {
       assert.equal(response.headers.get("content-length"), String(Buffer.byteLength(content)));
       assert.equal(response.headers.get("x-content-type-options"), "nosniff");
       assert.equal(await response.text(), content);
+
+      const duplicateForm = new FormData();
+      duplicateForm.append("file", new Blob(["other content"]), name);
+      response = await fetch(`${base}/api/v1/files/${kind}`, { method: "POST", headers: { "X-IoTrains-Upload": "1" }, body: duplicateForm });
+      assert.equal(response.status, 201);
+      const duplicate = await response.json();
+      assert.notEqual(duplicate.id, uploaded.id);
+      const renameUrl = `${base}/api/v1/files/${kind}/${encodeURIComponent(duplicate.id.slice("server-file:".length))}`;
+      const rename = (newName, header = true) => fetch(renameUrl, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...(header ? { "X-IoTrains-File-Action": "1" } : {}) },
+        body: JSON.stringify({ name: newName })
+      });
+      assert.equal((await rename(name, false)).status, 403);
+      assert.equal((await rename("../outside.mp3")).status, 400);
+      assert.equal((await rename(kind === "audio" ? "wrong.bin" : "wrong.mp3")).status, 400);
+      assert.equal((await rename(` ${path.extname(name)}`)).status, 400);
+      assert.equal((await rename("a".repeat(101) + path.extname(name))).status, 400);
+      response = await rename(name);
+      assert.deepEqual(await response.json(), duplicate);
+      const renamedName = `renamed${path.extname(name)}`;
+      response = await rename(renamedName);
+      assert.equal(response.status, 200);
+      const renamed = await response.json();
+      assert.equal(renamed.name, renamedName);
+      assert.notEqual(renamed.id, duplicate.id);
+      assert.equal((await fetch(`${base}${new URL(duplicate.url).pathname.replace(/^\/rail/, "")}`)).status, 404);
+      assert.equal(await (await fetch(`${base}${new URL(renamed.url).pathname.replace(/^\/rail/, "")}`)).text(), "other content");
+      assert.equal((await rename(renamedName)).status, 404);
+      const deleteUrl = `${base}/api/v1/files/${kind}/${encodeURIComponent(uploaded.id.slice("server-file:".length))}`;
+      assert.equal((await fetch(deleteUrl, { method: "DELETE" })).status, 403);
+      assert.equal((await fetch(deleteUrl, { method: "DELETE", headers: { "X-IoTrains-File-Action": "1" } })).status, 204);
+      assert.equal((await fetch(deleteUrl, { method: "DELETE", headers: { "X-IoTrains-File-Action": "1" } })).status, 404);
+      assert.equal((await fetch(`${base}${filePath}`)).status, 404);
+      assert.deepEqual(await (await fetch(`${base}/api/v1/files/${kind}`)).json(), [renamed]);
     }
+    assert.equal((await fetch(`${base}/api/v1/files/audio/${encodeURIComponent("../outside.mp3")}`, {
+      method: "DELETE", headers: { "X-IoTrains-File-Action": "1" }
+    })).status, 404);
+    assert.equal((await fetch(`${base}/api/v1/files/unknown/anything`, {
+      method: "DELETE", headers: { "X-IoTrains-File-Action": "1" }
+    })).status, 404);
     const invalid = new FormData();
     invalid.append("file", new Blob(["data"]), "bad.txt");
     response = await fetch(`${base}/api/v1/files/audio`, { method: "POST", headers: { "X-IoTrains-Upload": "1" }, body: invalid });

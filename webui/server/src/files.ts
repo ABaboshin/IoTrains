@@ -122,6 +122,74 @@ export function registerFileRoutes(app: express.Express): void {
     });
   });
 
+  app.patch("/api/v1/files/:kind/:filename", checkKind, async (req, res) => {
+    if (req.get("X-IoTrains-File-Action") !== "1") {
+      res.status(403).json({ error: "File action request header is required" });
+      return;
+    }
+    const kind = req.params.kind as FileKind;
+    const oldName = req.params.filename;
+    if (!validName(kind, oldName)) { res.status(404).json({ error: "File not found" }); return; }
+    const name: unknown = req.body?.name;
+    const extension = extensions[kind];
+    if (typeof name !== "string" || name.length > 100 || !/^[a-z0-9_. -]+$/i.test(name) ||
+        path.extname(name).toLowerCase() !== extension || !name.slice(0, -extension.length).trim()) {
+      res.status(400).json({ error: `Use a name of up to 100 letters, numbers, spaces, dots, underscores or hyphens ending in ${extension}` });
+      return;
+    }
+    const source = path.join(directory, kind, oldName);
+    try {
+      const stat = await fs.promises.lstat(source);
+      if (!stat.isFile()) { res.status(404).json({ error: "File not found" }); return; }
+      if (name === oldName.slice(38)) { res.json(fileInfo(kind, oldName)); return; }
+      const newName = `${randomUUID()}--${name}`;
+      const destination = path.join(directory, kind, newName);
+      try {
+        await fs.promises.link(source, destination);
+      } catch (error) {
+        if (!["ENOSYS", "ENOTSUP", "EOPNOTSUPP", "EPERM"].includes((error as NodeJS.ErrnoException).code || "")) throw error;
+        await fs.promises.copyFile(source, destination, fs.constants.COPYFILE_EXCL);
+      }
+      try {
+        await fs.promises.unlink(source);
+      } catch (error) {
+        await fs.promises.unlink(destination).catch(cleanupError => console.error("Could not undo file rename", cleanupError));
+        throw error;
+      }
+      res.json(fileInfo(kind, newName));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        res.status(404).json({ error: "File not found" });
+        return;
+      }
+      console.error("Could not rename hosted file", error);
+      res.status(500).json({ error: "Could not rename hosted file" });
+    }
+  });
+
+  app.delete("/api/v1/files/:kind/:filename", checkKind, async (req, res) => {
+    if (req.get("X-IoTrains-File-Action") !== "1") {
+      res.status(403).json({ error: "File action request header is required" });
+      return;
+    }
+    const kind = req.params.kind as FileKind;
+    if (!validName(kind, req.params.filename)) { res.status(404).json({ error: "File not found" }); return; }
+    const filename = path.join(directory, kind, req.params.filename);
+    try {
+      const stat = await fs.promises.lstat(filename);
+      if (!stat.isFile()) { res.status(404).json({ error: "File not found" }); return; }
+      await fs.promises.unlink(filename);
+      res.sendStatus(204);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        res.status(404).json({ error: "File not found" });
+        return;
+      }
+      console.error("Could not delete hosted file", error);
+      res.status(500).json({ error: "Could not delete hosted file" });
+    }
+  });
+
   app.get("/files/:kind/:filename", checkKind, async (req, res) => {
     const kind = req.params.kind as FileKind;
     if (!validName(kind, req.params.filename)) { res.sendStatus(404); return; }

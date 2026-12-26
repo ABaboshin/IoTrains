@@ -1,32 +1,23 @@
 import { Button } from '@mui/material';
-import { ChangeEvent, useEffect, useId, useState } from 'react';
+import { ChangeEvent, useEffect, useId, useRef, useState } from 'react';
+import { FileKind, HostedFile, HostedFilesChange, listHostedFiles, notifyHostedFilesChanged, uploadHostedFile } from './hostedFiles';
 
-type HostedFile = { name: string; url: string; id?: string };
 type Props = {
-  kind: 'audio' | 'firmware';
+  kind: FileKind;
   value: string;
   onChange: (value: string) => void;
   useLocalReference?: boolean;
 };
-
-function isHostedFile(value: unknown): value is HostedFile {
-  return typeof value === 'object' && value !== null &&
-    'name' in value && typeof value.name === 'string' &&
-    'url' in value && typeof value.url === 'string' &&
-    (!('id' in value) || typeof value.id === 'string');
-}
-
-async function responseError(response: Response): Promise<string> {
-  const body: unknown = await response.json();
-  return typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string'
-    ? body.error : `Request failed (HTTP ${response.status})`;
-}
 
 export function HostedFilePicker({ kind, value, onChange, useLocalReference = kind === 'audio' }: Props) {
   const [files, setFiles] = useState<HostedFile[]>([]);
   const [error, setError] = useState('');
   const [uploading, setUploading] = useState(false);
   const inputId = useId();
+  const currentValue = useRef(value);
+  const currentOnChange = useRef(onChange);
+  currentValue.current = value;
+  currentOnChange.current = onChange;
   const title = kind === 'audio' ? 'sound' : 'firmware';
   const extension = kind === 'audio' ? '.mp3' : '.bin';
   const maxMiB = kind === 'firmware' && useLocalReference ? 2 : 32;
@@ -34,20 +25,33 @@ export function HostedFilePicker({ kind, value, onChange, useLocalReference = ki
 
   useEffect(() => {
     let active = true;
+    let request = 0;
     async function load() {
+      const currentRequest = ++request;
       try {
-        const response = await fetch(`/api/v1/files/${kind}`);
-        if (!response.ok) throw new Error(await responseError(response));
-        const result: unknown = await response.json();
-        if (!Array.isArray(result) || !result.every(isHostedFile)) throw new Error('Invalid hosted file list');
-        if (active) { setFiles(result); setError(''); }
+        const result = await listHostedFiles(kind);
+        if (active && currentRequest === request) { setFiles(result); setError(''); }
       } catch (reason) {
-        if (active) setError(reason instanceof Error ? reason.message : 'Could not load hosted files');
+        if (active && currentRequest === request) setError(reason instanceof Error ? reason.message : 'Could not load hosted files');
       }
     }
+    function onFilesChanged(event: Event) {
+      const change = (event as CustomEvent<HostedFilesChange>).detail;
+      if (change.kind !== kind) return;
+      if (change.removed && (currentValue.current === change.removed.id || currentValue.current === change.removed.url))
+        currentOnChange.current('');
+      if (change.renamed) {
+        const { previous, current } = change.renamed;
+        setFiles(existing => existing.map(file => file.id === previous.id ? current : file));
+        if (currentValue.current === previous.id || currentValue.current === previous.url)
+          currentOnChange.current(useLocalReference && current.id ? current.id : current.url);
+      }
+      load();
+    }
+    window.addEventListener('hosted-files-changed', onFilesChanged);
     load();
-    return () => { active = false; };
-  }, [kind]);
+    return () => { active = false; window.removeEventListener('hosted-files-changed', onFilesChanged); };
+  }, [kind, useLocalReference]);
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -57,14 +61,10 @@ export function HostedFilePicker({ kind, value, onChange, useLocalReference = ki
     setUploading(true);
     setError('');
     try {
-      const body = new FormData();
-      body.append('file', file);
-      const response = await fetch(`/api/v1/files/${kind}`, { method: 'POST', headers: { 'X-IoTrains-Upload': '1' }, body });
-      if (!response.ok) throw new Error(await responseError(response));
-      const result: unknown = await response.json();
-      if (!isHostedFile(result)) throw new Error('Invalid upload response');
+      const result = await uploadHostedFile(kind, file);
       setFiles(previous => [...previous, result].sort((a, b) => a.name.localeCompare(b.name)));
       onChange(fileValue(result));
+      notifyHostedFilesChanged({ kind });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not upload file');
     } finally {

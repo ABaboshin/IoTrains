@@ -68,7 +68,18 @@ In Docker, mount a persistent volume and
 set `FILES_DIRECTORY` to its mount path. The file names are sanitized and
 given unique IDs; uploaded binaries are not validated or signed.
 Uploads use multipart field `file` and require `X-IoTrains-Upload: 1`; this
-header is not a substitute for authentication.
+header is not a substitute for authentication. The Files view lists, uploads,
+renames, and deletes server-hosted sound and firmware files; it does not manage files
+stored on devices. Deletion requires confirmation and
+`DELETE /api/v1/files/:kind/:filename` with `X-IoTrains-File-Action: 1`.
+Deleting a server file does not remove copies stored on devices. Protect the
+file APIs with the same authentication and authorization as uploads.
+Rename with `PATCH /api/v1/files/:kind/:filename`, the same
+`X-IoTrains-File-Action: 1` header, and JSON `{ "name": "new-name.mp3" }`
+(or a `.bin` name for firmware). Names may contain up to 100 letters, digits,
+spaces, dots, underscores, and hyphens, and must retain the file extension.
+Renaming creates a new server reference and URL; previously saved references
+and links stop working. It does not rename copies on devices.
 
 For audio URL requests, the server downloads the entire file (including HTTP
 redirects) and sends it to the train over MQTT in acknowledged chunks. A train

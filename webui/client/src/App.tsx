@@ -1,5 +1,7 @@
 import './App.css';
 import DevicesList from "./DevicesList";
+import FileManager from './FileManager';
+import { useState } from 'react';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 
 const theme = createTheme({
@@ -12,6 +14,7 @@ const theme = createTheme({
 });
 
 function App() {
+  const [page, setPage] = useState<'devices' | 'files'>('devices');
   return (
     <ThemeProvider theme={theme}>
       <div className="app-shell">
@@ -25,10 +28,18 @@ function App() {
               </span>
               <span className="brand-name">io<span>trains</span></span>
             </div>
-            <span className="topbar-note">YOUR RAILWAY, CONNECTED</span>
+            <nav className="main-navigation" aria-label="Main navigation">
+              <button type="button" aria-current={page === 'devices' ? 'page' : undefined}
+                onClick={() => setPage('devices')}>Devices</button>
+              <button type="button" aria-current={page === 'files' ? 'page' : undefined}
+                onClick={() => setPage('files')}>Files</button>
+            </nav>
           </div>
         </header>
-        <main className="page"><DevicesList /></main>
+        <main className="page">
+          <div hidden={page !== 'devices'}><DevicesList /></div>
+          {page === 'files' && <FileManager />}
+        </main>
       </div>
     </ThemeProvider>
   );
