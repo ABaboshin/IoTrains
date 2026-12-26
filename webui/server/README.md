@@ -32,11 +32,83 @@ HTTPS. Do not expose the server's port directly to untrusted networks. Only
 override `HOST` when network isolation ensures that clients cannot bypass the
 proxy. Other local processes can reach a loopback listener.
 
-For Docker, build from `webui` with `docker build -t iotrains-webui .`. Supply
+To run the published `ababoshin/iotrains:v20261226` image, copy
+`webui/.env.example` to `webui/.env`, fill in the MQTT broker address and
+credentials, and run `docker compose up -d` from `webui`. The `.env` file is
+Git-ignored; do not commit secrets. Compose includes `emqx/emqx:latest` and
+bootstraps an MQTT user from `MQTT_USERNAME` and `MQTT_PASSWORD` in `.env`.
+Credentials must not contain commas, double quotes, or control characters. EMQX hashes
+the password in its built-in database; this MQTT account is not a Dashboard
+administrator. Bootstrap seeds missing users, but does not overwrite existing
+passwords: change those through EMQX's Dashboard or API. Provision credentials
+and topic ACLs for each device separately.
+
+The web UI uses host networking on Linux (including Raspberry Pi OS) and
+connects to EMQX through `MQTT_URL=mqtt://127.0.0.1:1883`. It listens on
+`0.0.0.0:3001`; EMQX publishes MQTT (1883), MQTT/TLS (8883), WebSocket (8083),
+secure WebSocket (8084), and Dashboard (18083) on `0.0.0.0`. Stop any existing
+services using these ports first. These settings expose services on all host
+interfaces: restrict them to a trusted network with a firewall, protect the
+web UI and Dashboard with authenticated HTTPS, change default Dashboard
+credentials, and configure trusted certificates before using TLS listeners.
+
+Server-hosted files persist in `webui/files`, bind-mounted at `/webui/files`.
+On the Pi, create it with `mkdir -p files` and `sudo chown 1000:1000 files`
+from `webui` before starting Compose, so the non-root web UI can write there.
+EMQX data and logs persist in named volumes. Do not remove the data volume
+unless you intend to discard broker configuration and credentials.
+
+### EMQX configuration-generator failure
+
+If startup reports `unknown_fields` for `bootstrap_file,bootstrap_type`
+followed by `call_hocon_failed`, an older cached EMQX image is being used.
+These authentication settings are supported by the current `latest` image
+(verified with 6.3.4 on the published AMD64/ARM64 image index), but not by
+older releases such as 5.5. Compose explicitly pulls EMQX on startup.
+From `webui`, refresh the image and recreate the services:
+
+```sh
+docker compose pull emqx
+docker compose up -d --force-recreate emqx webui
+docker compose logs --tail=100 emqx
+```
+
+Do not use `docker compose down -v`: that deletes persistent broker data.
+If the data volume already contains an older broker database, back it up and
+follow EMQX's supported upgrade procedure before starting the newer version.
+The insecure Erlang-cookie warning is separate from the schema error.
+
+For the current application, build from `webui` with `docker build -t iotrains-webui .`. Supply
 configuration as container environment variables (or Docker's `--env-file`);
 the image does not load the server's local `.env` file. To publish the port,
 set `HOST=0.0.0.0` and restrict access to an authenticated reverse proxy, for
 example by publishing only to the host loopback interface.
+
+## Raspberry Pi
+
+Use **64-bit Raspberry Pi OS** (`linux/arm64`). The Dockerfile builds the UI
+on the build host and installs runtime dependencies for the target architecture;
+32-bit Raspberry Pi OS is not supported by this Node.js 24 image.
+
+From `webui`, build locally on the Pi with `docker build -t iotrains-webui .`,
+or cross-build and load an ARM64 image on a machine with Docker Buildx and ARM
+emulation:
+
+```sh
+docker buildx build --platform linux/arm64 --load -t iotrains-webui:raspberry-pi .
+docker save -o iotrains-webui.tar iotrains-webui:raspberry-pi
+```
+
+Transfer the archive to the Pi and run `docker load -i iotrains-webui.tar`.
+Run the image with your filled-in `.env` and a persistent file volume:
+
+```sh
+docker run -d --name iotrains-webui --restart unless-stopped --env-file .env \
+  -p 127.0.0.1:3001:3001 -v iotrains-files:/webui/files iotrains-webui:raspberry-pi
+```
+
+For a local build, use `iotrains-webui` as the image name instead. To use your
+local ARM64 build with Compose, replace its image with your local image name.
 
 Set `MQTT_URL`, `MQTT_USERNAME` and `MQTT_PASSWORD` for the broker. Both
 credential variables must be supplied together. If neither is set, the server

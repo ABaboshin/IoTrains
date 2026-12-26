@@ -1,0 +1,66 @@
+services:
+  webui:
+    image: ababoshin/iotrains:v20261226
+    restart: unless-stopped
+    network_mode: host
+    env_file:
+      - .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3001"
+      FILES_DIRECTORY: /webui/files
+    volumes:
+      - ./files:/webui/files
+    depends_on:
+      emqx:
+        condition: service_healthy
+
+  emqx:
+    image: emqx/emqx:latest
+    pull_policy: always
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      EMQX_NODE_NAME: emqx@127.0.0.1
+      EMQX_LISTENERS__TCP__DEFAULT__BIND: "0.0.0.0:1883"
+      EMQX_LISTENERS__SSL__DEFAULT__BIND: "0.0.0.0:8883"
+      EMQX_LISTENERS__WS__DEFAULT__BIND: "0.0.0.0:8083"
+      EMQX_LISTENERS__WSS__DEFAULT__BIND: "0.0.0.0:8084"
+      EMQX_DASHBOARD__LISTENERS__HTTP__BIND: "0.0.0.0:18083"
+      EMQX_AUTHENTICATION: >-
+        [{"mechanism":"password_based","backend":"built_in_database",
+        "user_id_type":"username","password_hash_algorithm":{"name":"sha256","salt_position":"suffix"},
+        "bootstrap_file":"/tmp/auth-bootstrap.csv","bootstrap_type":"plain"}]
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        : "$${MQTT_USERNAME:?Set MQTT_USERNAME in .env}"
+        : "$${MQTT_PASSWORD:?Set MQTT_PASSWORD in .env}"
+        if printf '%s' "$$MQTT_USERNAME$$MQTT_PASSWORD" | grep -q '[,"[:cntrl:]]'; then
+          echo 'Bootstrap credentials cannot contain commas, quotes or control characters' >&2
+          exit 1
+        fi
+        umask 077
+        printf 'user_id,password,is_superuser\n%s,%s,false\n' \
+          "$$MQTT_USERNAME" "$$MQTT_PASSWORD" > /tmp/auth-bootstrap.csv
+        exec /usr/bin/docker-entrypoint.sh /opt/emqx/bin/emqx foreground
+    ports:
+      - "0.0.0.0:1883:1883"
+      - "0.0.0.0:8083:8083"
+      - "0.0.0.0:8084:8084"
+      - "0.0.0.0:8883:8883"
+      - "0.0.0.0:18083:18083"
+    volumes:
+      - emqx-data:/opt/emqx/data
+      - emqx-log:/opt/emqx/log
+    healthcheck:
+      test: ["CMD", "/opt/emqx/bin/emqx", "ctl", "status"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+
+volumes:
+  emqx-data:
+  emqx-log:
