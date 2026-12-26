@@ -1,6 +1,6 @@
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, TextField } from '@mui/material';
 import { ChangeEvent, FormEvent, useEffect, useId, useState } from 'react';
-import { deleteHostedFile, FileKind, HostedFile, HostedFilesChange, listHostedFiles, notifyHostedFilesChanged, renameHostedFile, uploadHostedFile } from './hostedFiles';
+import { deleteHostedFile, FileKind, HostedFile, HostedFilesChange, hostedFileDownloadUrl, listHostedFiles, notifyHostedFilesChanged, renameHostedFile, uploadHostedFile } from './hostedFiles';
 
 function FileSection({ kind }: { kind: FileKind }) {
   const [files, setFiles] = useState<HostedFile[]>([]);
@@ -123,6 +123,8 @@ function FileSection({ kind }: { kind: FileKind }) {
             <small id={`${inputId}-file-${index}`}>ID {file.id?.slice('server-file:'.length)}</small>}
         </div>
         <div className="hosted-file-actions">
+          <Button href={hostedFileDownloadUrl(kind, file)} aria-label={`Download ${file.name}`}
+            aria-describedby={duplicateNames.has(file.name) ? `${inputId}-file-${index}` : undefined}>Download</Button>
           <Button disabled={busy} aria-label={`Rename ${file.name}`}
             aria-describedby={duplicateNames.has(file.name) ? `${inputId}-file-${index}` : undefined}
             onClick={() => { setActionError(''); setNewName(file.name); setRenaming(file); }}>Rename</Button>

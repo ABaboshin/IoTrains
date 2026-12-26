@@ -184,8 +184,10 @@ set `FILES_DIRECTORY` to its mount path. The file names are sanitized and
 given unique IDs; uploaded binaries are not validated or signed.
 Uploads use multipart field `file` and require `X-IoTrains-Upload: 1`; this
 header is not a substitute for authentication. The Files view lists, uploads,
-renames, and deletes server-hosted sound and firmware files; it does not manage files
-stored on devices. Deletion requires confirmation and
+downloads, renames, and deletes server-hosted sound and firmware files; it does
+not manage files stored on devices. **Download** saves the hosted file using its
+displayed name. For OGG and WAV uploads, this is the converted MP3.
+Deletion requires confirmation and
 `DELETE /api/v1/files/:kind/:filename` with `X-IoTrains-File-Action: 1`.
 Deleting a server file does not remove copies stored on devices. Protect the
 file APIs with the same authentication and authorization as uploads.

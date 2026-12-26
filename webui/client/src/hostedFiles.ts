@@ -33,19 +33,25 @@ export async function uploadHostedFile(kind: FileKind, file: File): Promise<Host
   return result;
 }
 
-export async function deleteHostedFile(kind: FileKind, file: HostedFile): Promise<void> {
+function hostedFilename(file: HostedFile): string {
   if (!file.id?.startsWith('server-file:')) throw new Error('File has no valid server reference');
-  const filename = file.id.slice('server-file:'.length);
-  const response = await fetch(`/api/v1/files/${kind}/${encodeURIComponent(filename)}`, {
+  return encodeURIComponent(file.id.slice('server-file:'.length));
+}
+
+export function hostedFileDownloadUrl(kind: FileKind, file: HostedFile): string {
+  return `/files/${kind}/${hostedFilename(file)}?download=1`;
+}
+
+export async function deleteHostedFile(kind: FileKind, file: HostedFile): Promise<void> {
+  const filename = hostedFilename(file);
+  const response = await fetch(`/api/v1/files/${kind}/${filename}`, {
     method: 'DELETE', headers: { 'X-IoTrains-File-Action': '1' }
   });
   if (!response.ok) throw new Error(await responseError(response));
 }
 
 export async function renameHostedFile(kind: FileKind, file: HostedFile, name: string): Promise<HostedFile> {
-  if (!file.id?.startsWith('server-file:')) throw new Error('File has no valid server reference');
-  const filename = file.id.slice('server-file:'.length);
-  const response = await fetch(`/api/v1/files/${kind}/${encodeURIComponent(filename)}`, {
+  const response = await fetch(`/api/v1/files/${kind}/${hostedFilename(file)}`, {
     method: 'PATCH', headers: { 'X-IoTrains-File-Action': '1', 'Content-Type': 'application/json' },
     body: JSON.stringify({ name })
   });

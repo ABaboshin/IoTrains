@@ -50,7 +50,7 @@ async function main() {
     assert.equal(devices[0].state.speed, 50);
     assert.equal(devices[0].online, true);
     assert(devices[0].lastSeen > 0);
-    for (const [kind, name, content] of [["audio", "whistle.mp3", "audio data"], ["firmware", "train.bin", "firmware data"]]) {
+    for (const [kind, name, content] of [["audio", "train whistle.mp3", "audio data"], ["firmware", "train.bin", "firmware data"]]) {
       const form = new FormData();
       form.append("file", new Blob([content]), name);
       response = await fetch(`${base}/api/v1/files/${kind}`, { method: "POST", headers: { "X-IoTrains-Upload": "1" }, body: form });
@@ -64,6 +64,13 @@ async function main() {
       response = await fetch(`${base}${filePath}`);
       assert.equal(response.status, 200);
       assert.equal(response.headers.get("content-length"), String(Buffer.byteLength(content)));
+      assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+      assert.equal(response.headers.get("content-disposition"), null);
+      assert.equal(await response.text(), content);
+      const downloadUrl = `${base}${filePath}?download=1`;
+      response = await fetch(downloadUrl);
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get("content-disposition"), `attachment; filename="${name}"`);
       assert.equal(response.headers.get("x-content-type-options"), "nosniff");
       assert.equal(await response.text(), content);
 
@@ -100,6 +107,9 @@ async function main() {
       assert.equal((await fetch(deleteUrl, { method: "DELETE", headers: { "X-IoTrains-File-Action": "1" } })).status, 204);
       assert.equal((await fetch(deleteUrl, { method: "DELETE", headers: { "X-IoTrains-File-Action": "1" } })).status, 404);
       assert.equal((await fetch(`${base}${filePath}`)).status, 404);
+      response = await fetch(downloadUrl);
+      assert.equal(response.status, 404);
+      assert.equal(response.headers.get("content-disposition"), null);
       assert.deepEqual(await (await fetch(`${base}/api/v1/files/${kind}`)).json(), [renamed]);
     }
     const audioBeforeConversion = await (await fetch(`${base}/api/v1/files/audio`)).json();

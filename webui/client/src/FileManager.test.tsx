@@ -158,6 +158,7 @@ test('distinguishes and deletes files with the same displayed name by their refe
     if (options?.method === 'DELETE') return { ok: true, status: 204 } as Response;
     return { ok: true, json: async () => String(url).endsWith('/audio') ? [first, second] : [] } as Response;
   });
+
   render(<FileManager />);
   const buttons = await screen.findAllByRole('button', { name: 'Delete sound.mp3' });
   expect(buttons[1]).toHaveAccessibleDescription('ID second');
@@ -166,6 +167,20 @@ test('distinguishes and deletes files with the same displayed name by their refe
   expect(dialog).toHaveTextContent('ID: second');
   fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/v1/files/audio/second', expect.objectContaining({ method: 'DELETE' })));
+});
+
+test('links each hosted file to its same-origin download, not its device-facing URL', async () => {
+  jest.spyOn(global, 'fetch').mockImplementation(async url => ({
+    ok: true,
+    json: async () => [String(url).endsWith('/audio')
+      ? { name: 'train bell.mp3', id: 'server-file:uuid--train bell.mp3', url: 'http://device-host/bell.mp3' }
+      : { name: 'train.bin', id: 'server-file:uuid--train.bin', url: 'server-file:uuid--train.bin' }]
+  } as Response));
+  render(<FileManager />);
+  expect(await screen.findByRole('link', { name: 'Download train bell.mp3' }))
+    .toHaveAttribute('href', '/files/audio/uuid--train%20bell.mp3?download=1');
+  expect(await screen.findByRole('link', { name: 'Download train.bin' }))
+    .toHaveAttribute('href', '/files/firmware/uuid--train.bin?download=1');
 });
 
 test.each([

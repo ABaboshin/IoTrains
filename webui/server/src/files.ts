@@ -264,11 +264,15 @@ export function registerFileRoutes(app: express.Express): void {
       const stat = await fs.promises.lstat(filename);
       if (!stat.isFile()) { res.sendStatus(404); return; }
       res.setHeader("X-Content-Type-Options", "nosniff");
+      if (req.query.download === "1") res.attachment(req.params.filename.slice(38));
       res.type(extensions[kind]);
       res.sendFile(filename, error => {
         if (error) {
           console.error("Could not serve hosted file", error);
-          if (!res.headersSent) res.sendStatus(500);
+          if (!res.headersSent) {
+            res.removeHeader("Content-Disposition");
+            res.sendStatus(500);
+          }
         }
       });
     } catch (error) {
