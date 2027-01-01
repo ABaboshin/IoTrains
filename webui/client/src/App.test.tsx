@@ -3,8 +3,42 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import App from './App';
 import { CapabilityType, DeviceCategory } from 'common';
 
-beforeEach(() => window.history.replaceState(null, '', '/'));
-afterEach(() => jest.restoreAllMocks());
+beforeEach(() => {
+  window.history.replaceState(null, '', '/');
+  window.localStorage.removeItem('iotrains-theme');
+});
+afterEach(() => {
+  window.localStorage.removeItem('iotrains-theme');
+  jest.restoreAllMocks();
+});
+
+test('switches themes and restores the preference on reload', async () => {
+  jest.spyOn(global, 'fetch').mockResolvedValue({
+    ok: true, json: async () => []
+  } as Response);
+  const { unmount } = render(<App />);
+  await screen.findByText('No devices yet');
+  const toggle = screen.getByRole('button', { name: 'Dark theme' });
+  expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+  expect(window.localStorage.getItem('iotrains-theme')).toBe('dark');
+  fireEvent.click(screen.getByRole('button', { name: 'Files' }));
+  await screen.findAllByText('No files uploaded yet.');
+  expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+  unmount();
+
+  render(<App />);
+  await screen.findAllByText('No files uploaded yet.');
+  expect(screen.getByRole('button', { name: 'Dark theme' })).toHaveAttribute('aria-pressed', 'true');
+  expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+  fireEvent.click(screen.getByRole('button', { name: 'Dark theme' }));
+  expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+  expect(window.localStorage.getItem('iotrains-theme')).toBe('light');
+});
 
 test('renders discovered devices', async () => {
   const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({

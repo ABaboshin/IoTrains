@@ -2,6 +2,9 @@
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 
+Use the Dark mode button in the header to switch themes. Your choice is saved in
+your browser; light mode is the default.
+
 ## Available Scripts
 
 In the project directory, you can run:

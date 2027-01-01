@@ -4,17 +4,36 @@ import FileManager from './FileManager';
 import { useEffect, useState } from 'react';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 
-const theme = createTheme({
-  palette: { primary: { main: '#236e59' }, error: { main: '#b75842' } },
+type ThemeMode = 'light' | 'dark';
+const createAppTheme = (mode: ThemeMode) => createTheme({
+  palette: {
+    mode,
+    primary: { main: mode === 'dark' ? '#9bd8bd' : '#236e59' },
+    error: { main: mode === 'dark' ? '#f49a87' : '#b75842' },
+    ...(mode === 'dark' ? { background: { default: '#111b18', paper: '#1c2b26' } } : {})
+  },
   typography: { fontFamily: '"Segoe UI", Arial, sans-serif' },
   components: {
     MuiButton: { styleOverrides: { root: { textTransform: 'none', borderRadius: 9, minHeight: 42, fontWeight: 700, boxShadow: 'none' } } },
     MuiSlider: { styleOverrides: { thumb: { width: 18, height: 18 }, rail: { opacity: .18 } } }
   }
 });
+const themes = { light: createAppTheme('light'), dark: createAppTheme('dark') };
 
 function App() {
   const [locationSearch, setLocationSearch] = useState(window.location.search);
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
+    try {
+      return window.localStorage.getItem('iotrains-theme') === 'dark' ? 'dark' : 'light';
+    } catch (error) {
+      console.error('Could not read the theme preference', error);
+      return 'light';
+    }
+  });
+  useEffect(() => {
+    document.documentElement.dataset.theme = themeMode;
+    return () => { delete document.documentElement.dataset.theme; };
+  }, [themeMode]);
   useEffect(() => {
     const onPopState = () => setLocationSearch(window.location.search);
     window.addEventListener('popstate', onPopState);
@@ -49,8 +68,17 @@ function App() {
     url.hash = '';
     return url;
   }
+  function toggleTheme() {
+    const next = themeMode === 'light' ? 'dark' : 'light';
+    setThemeMode(next);
+    try {
+      window.localStorage.setItem('iotrains-theme', next);
+    } catch (error) {
+      console.error('Could not save the theme preference', error);
+    }
+  }
   return (
-    <ThemeProvider theme={theme}>
+    <ThemeProvider theme={themes[themeMode]}>
       <div className="app-shell">
         <header className="topbar">
           <div className="topbar-inner">
@@ -62,12 +90,22 @@ function App() {
               </span>
               <span className="brand-name">io<span>trains</span></span>
             </div>
-            <nav className="main-navigation" aria-label="Main navigation">
-              <button type="button" aria-current={page === 'devices' ? 'page' : undefined}
-                onClick={() => updateUrl({ page: null })}>Devices</button>
-              <button type="button" aria-current={page === 'files' ? 'page' : undefined}
-                onClick={() => updateUrl({ page: 'files' })}>Files</button>
-            </nav>
+            <div className="topbar-actions">
+              <nav className="main-navigation" aria-label="Main navigation">
+                <button type="button" aria-current={page === 'devices' ? 'page' : undefined}
+                  onClick={() => updateUrl({ page: null })}>Devices</button>
+                <button type="button" aria-current={page === 'files' ? 'page' : undefined}
+                  onClick={() => updateUrl({ page: 'files' })}>Files</button>
+              </nav>
+              <button type="button" className="theme-toggle" aria-label="Dark theme" aria-pressed={themeMode === 'dark'}
+                onClick={toggleTheme}>
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />
+                </svg>
+                <span className="theme-toggle-label">Dark mode</span>
+              </button>
+            </div>
           </div>
         </header>
         <main className="page">
