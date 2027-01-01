@@ -37,23 +37,28 @@ export function SoundFileSync({ device, online }: DeviceInfo) {
     }
   }
 
-  if (!canSave && !canGet && !canDelete) return null;
-  return <details className="foldable-section">
-    <summary>Sync sound files between device and server</summary>
-    <fieldset className="sync-controls control-stack" disabled={busy || !online}>
-      {canSave && <>
-        <HostedFilePicker kind="audio" value={source} onChange={setSource} label="Server sound files"
+  if (!canSave && (!names.length || (!canGet && !canDelete))) return null;
+  return <details className="foldable-section sync-section">
+    <summary>Sync sound files between device and host</summary>
+    <div className="sync-layout">
+      {canSave && <fieldset className="sync-direction" disabled={busy || !online}>
+        <legend>Host to device</legend>
+        <p>Choose a hosted file and copy it onto the device.</p>
+        <HostedFilePicker kind="audio" value={source} onChange={setSource} label="Host sound files"
           onSelect={file => {
             const base = file?.name.replace(/\.mp3$/i, '').replace(/[^A-Za-z0-9_.-]/g, '_').replace(/^\.+/, '').slice(0, 26);
             setName(base ? `${base}.mp3` : '');
           }} />
         <TextField label="Device file name" size="small" value={name} onChange={event => setName(event.target.value)}
           inputProps={{ maxLength: 30 }} error={!!name && !validName}
-          helperText="Up to 30 characters, ending in .mp3; letters, digits, dots, underscores and hyphens. Existing files are not overwritten." />
-        <div><Button variant="outlined" disabled={!source || !validName || names.includes(name)}
-          onClick={() => transfer(Operation.SaveFile)}>Save file to device</Button></div>
-      </>}
-      {(canGet || canDelete) && <>
+          helperText={validName ? 'Existing device files are not overwritten.' : 'Use an .mp3 name with letters, digits, dots, underscores or hyphens.'} />
+        <Button variant="contained" disabled={!source || !validName || names.includes(name)}
+          onClick={() => transfer(Operation.SaveFile)}>Copy to device</Button>
+      </fieldset>}
+
+      {names.length > 0 && (canGet || canDelete) && <fieldset className="sync-direction" disabled={busy || !online}>
+        <legend>Device to host</legend>
+        <p>{`Choose one of ${names.length} device file${names.length === 1 ? '' : 's'} to copy or remove.`}</p>
         <div>
           <label className="field-label" htmlFor={inputId}>Device sound files</label>
           <select id={inputId} className="field-select" value={names.includes(selected) ? selected : ''}
@@ -62,12 +67,14 @@ export function SoundFileSync({ device, online }: DeviceInfo) {
             {names.map(file => <option key={file} value={file}>{file}</option>)}
           </select>
         </div>
-        {canGet && <div><Button variant="outlined" disabled={!names.includes(selected)}
-          onClick={() => transfer(Operation.GetFile)}>Get file from device</Button></div>}
-        {canDelete && <div><Button variant="outlined" color="error" disabled={!names.includes(selected)}
-          onClick={() => setDeleting(selected)}>Delete file from device</Button></div>}
-      </>}
-    </fieldset>
+        <div className="sync-actions">
+          {canGet && <Button variant="outlined" disabled={!names.includes(selected)}
+            onClick={() => transfer(Operation.GetFile)}>Copy to host</Button>}
+          {canDelete && <Button variant="outlined" color="error" disabled={!names.includes(selected)}
+            onClick={() => setDeleting(selected)}>Delete from device</Button>}
+        </div>
+      </fieldset>}
+    </div>
     {message && <div className="feedback" role="status">{message}</div>}
     <Dialog open={!!deleting} onClose={() => { if (!busy) setDeleting(''); }}
       aria-labelledby={`${inputId}-delete-title`} aria-describedby={`${inputId}-delete-description`}>

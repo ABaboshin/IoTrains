@@ -1,4 +1,5 @@
 export type FileKind = 'audio' | 'firmware';
+export const uploadLimitMiB: Record<FileKind, number> = { audio: 4, firmware: 2 };
 export type HostedFile = { name: string; url: string; id?: string };
 export type HostedFilesChange = { kind: FileKind; removed?: HostedFile; renamed?: { previous: HostedFile; current: HostedFile } };
 

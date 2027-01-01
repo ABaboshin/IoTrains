@@ -6,6 +6,23 @@ import { HostedFilePicker } from './HostedFilePicker';
 
 afterEach(() => jest.restoreAllMocks());
 
+test.each([
+  { label: 'sound', kind: 'audio', extension: 'mp3', maxMiB: 4 },
+  { label: 'firmware', kind: 'firmware', extension: 'bin', maxMiB: 2 }
+])('enforces the $maxMiB MiB $label upload limit', async ({ label, kind, extension, maxMiB }) => {
+  const uploaded = { name: `limit.${extension}`, id: 'server-file:limit', url: 'server-file:limit' };
+  const fetchMock = jest.spyOn(global, 'fetch').mockImplementation(async (_url, options) => ({
+    ok: true, json: async () => options?.method === 'POST' ? uploaded : []
+  } as Response));
+  render(<FileManager />);
+  const input = screen.getByLabelText(`Upload ${label} files`);
+  fireEvent.change(input, { target: { files: [new File([new Uint8Array(maxMiB * 1024 * 1024 + 1)], `large.${extension}`)] } });
+  expect(screen.getByRole('alert')).toHaveTextContent(`at most ${maxMiB} MiB`);
+  expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false);
+  fireEvent.change(input, { target: { files: [new File([new Uint8Array(maxMiB * 1024 * 1024)], `limit.${extension}`)] } });
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(`/api/v1/files/${kind}`, expect.objectContaining({ method: 'POST' })));
+});
+
 test.each(['ogg', 'wav'])('uploads %s and lists the converted MP3 returned by the server', async extension => {
   let uploaded = false;
   const converted = { name: 'bell.mp3', url: 'server-file:bell', id: 'server-file:bell' };

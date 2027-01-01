@@ -216,11 +216,13 @@ test("web server discovers and controls a real MQTT train simulator", { timeout:
   response = await command({ discriminator: "Mp3Command", function: "play_url", url: "server-file:12345678-1234-1234-1234-123456789abc--missing.mp3" });
   assert.equal(response.status, 404);
   const form = new FormData();
-  form.append("file", new Blob([audio]), "hosted.mp3");
+  const uploadedAudio = fs.readFileSync(path.join(__dirname, "..", "..", "train_ai", "data", "seoul_metro.mp3"));
+  form.append("file", new Blob([uploadedAudio]), "hosted.mp3");
   response = await fetch(`${base}/api/v1/files/audio`, { method: "POST", headers: { "X-IoTrains-Upload": "1" }, body: form });
   assert.equal(response.status, 201);
   const hosted = await response.json();
   assert.match(hosted.id, /^server-file:/);
+  const hostedAudio = fs.readFileSync(path.join(files, "hosted", "audio", hosted.id.slice("server-file:".length)));
   const stored = await (await fetch(`${base}/api/v1/files/audio`)).json();
   assert.deepEqual(stored, [hosted]);
   const previousSound = simulator.snapshot().sound;
@@ -228,18 +230,18 @@ test("web server discovers and controls a real MQTT train simulator", { timeout:
   assert.equal(response.status, 200);
   assert.equal((await response.json()).status, "executed");
   assert.equal(simulator.snapshot().sound, previousSound);
-  assert.deepEqual(fs.readFileSync(path.join(sounds, "saved.mp3")), audio);
+  assert.deepEqual(fs.readFileSync(path.join(sounds, "saved.mp3")), hostedAudio);
   await waitFor(async () => (await (await fetch(`${base}/api/v1/device`)).json())[0].device.capabilities
     .find(capability => capability.id === "sound").parameters.soundIds.includes("saved.mp3"));
   response = await command({ discriminator: "FileCommand", function: "save_file", url: hosted.id, name: "saved.mp3" });
   assert.equal(response.status, 422);
-  assert.deepEqual(fs.readFileSync(path.join(sounds, "saved.mp3")), audio);
+  assert.deepEqual(fs.readFileSync(path.join(sounds, "saved.mp3")), hostedAudio);
   response = await command({ discriminator: "FileCommand", function: "get_file", name: "saved.mp3" });
   assert.equal(response.status, 200);
   const received = await response.json();
   assert.equal(received.status, "executed");
   assert.equal(received.file.name, "saved.mp3");
-  assert.deepEqual(fs.readFileSync(path.join(files, "hosted", "audio", received.file.id.slice("server-file:".length))), audio);
+  assert.deepEqual(fs.readFileSync(path.join(files, "hosted", "audio", received.file.id.slice("server-file:".length))), hostedAudio);
   assert.equal(simulator.snapshot().sound, previousSound);
   response = await command({ discriminator: "FileCommand", function: "get_file", name: "../saved.mp3" });
   assert.equal(response.status, 400);
@@ -269,7 +271,7 @@ test("web server discovers and controls a real MQTT train simulator", { timeout:
   assert.equal(response.status, 200);
   response = await command({ discriminator: "Mp3Command", function: "play_url", url: hosted.id });
   assert.equal(response.status, 200);
-  assert.deepEqual(simulator.snapshot().audioData, audio);
+  assert.deepEqual(simulator.snapshot().audioData, hostedAudio);
   const originalPublish = simulator.client.publish;
   simulator.client.publish = function(topic, ...args) {
     if (topic === "audioack/test-train") return this;
@@ -343,5 +345,5 @@ test("web server discovers and controls a real MQTT train simulator", { timeout:
   assert.equal(response.status, 422);
   response = await command({ discriminator: "FileCommand", function: "save_file", name: "saved.mp3", url: hosted.id });
   assert.equal(response.status, 200);
-  assert.deepEqual(fs.readFileSync(path.join(sounds, "saved.mp3")), audio);
+  assert.deepEqual(fs.readFileSync(path.join(sounds, "saved.mp3")), hostedAudio);
 });

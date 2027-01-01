@@ -15,6 +15,8 @@ test('selects and plays a hosted sound without upload or URL entry', async () =>
     id: 'sound', type: CapabilityType.Player, value: '', operations: [Operation.PlayURL], parameters: {}
   }] }} />);
   const select = await screen.findByRole('combobox', { name: 'Hosted sound files' });
+  expect(screen.queryByText('Hosted')).not.toBeInTheDocument();
+  expect(select.closest('details')).not.toBeInTheDocument();
   await within(select).findByRole('option', { name: sound.name });
   fireEvent.change(select, { target: { value: sound.id } });
   fireEvent.click(screen.getByText('Send and play'));
@@ -35,10 +37,43 @@ test('plays an advertised train file by name', async () => {
     id: 'sound', type: CapabilityType.Player, value: '', operations: [Operation.PlayID],
     parameters: { soundIds: ['station.mp3'] }
   }] }} />);
+  expect(screen.getByRole('heading', { name: 'Onboard' })).toBeInTheDocument();
   fireEvent.click(screen.getByText('Play station.mp3'));
   await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/v1/device/train', expect.objectContaining({
     body: JSON.stringify({ function: 'play_id', discriminator: 'Mp3Command', url: 'station.mp3' })
   })));
+});
+
+test('keeps hosted section collapsed when onboard files are available', async () => {
+  jest.spyOn(global, 'fetch').mockResolvedValue({
+    ok: true, json: async () => [{
+      name: 'whistle.mp3',
+      id: 'server-file:whistle',
+      url: '/whistle.mp3'
+    }]
+  } as Response);
+  render(<MP3Control online lastSeen={0} device={{ id: 'train', capabilities: [{
+    id: 'sound',
+    type: CapabilityType.Player,
+    value: '',
+    operations: [Operation.PlayID, Operation.PlayURL],
+    parameters: { soundIds: ['station.mp3'] }
+  }] }} />);
+  const hosted = await screen.findByText('Hosted');
+  expect(hosted.closest('details')).not.toHaveAttribute('open');
+});
+
+test('hides onboard and hosted sections when they have no files', async () => {
+  jest.spyOn(global, 'fetch').mockResolvedValue({
+    ok: true, json: async () => []
+  } as Response);
+  render(<MP3Control online lastSeen={0} device={{ id: 'train', capabilities: [{
+    id: 'sound', type: CapabilityType.Player, value: '', operations: [Operation.PlayID, Operation.PlayURL, Operation.StopPlay],
+    parameters: { soundIds: [] }
+  }] }} />);
+  expect(screen.queryByRole('heading', { name: 'Onboard' })).not.toBeInTheDocument();
+  expect(screen.queryByText('Hosted')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Stop sound' })).toBeInTheDocument();
 });
 
 test('uploads and selects firmware for an update', async () => {
@@ -58,11 +93,25 @@ test('uploads and selects firmware for an update', async () => {
   fireEvent.change(screen.getByLabelText('Upload firmware file'), {
     target: { files: [new File(['binary'], 'train.bin', { type: 'application/octet-stream' })] }
   });
-  await waitFor(() => expect(screen.getByLabelText('Or enter a URL')).toHaveValue(firmware.url));
+  await waitFor(() => expect(screen.getByRole('combobox', { name: 'Hosted firmware files' })).toHaveValue(firmware.url));
+  expect(screen.queryByLabelText('Or enter a URL')).not.toBeInTheDocument();
   fireEvent.click(screen.getByText('Update'));
   await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/v1/device/train', expect.objectContaining({
     body: JSON.stringify({ function: 'update', discriminator: 'OtaCommand', url: firmware.url })
   })));
+});
+
+test('rejects firmware above 2 MiB for URL-based devices', async () => {
+  const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
+    ok: true, json: async () => []
+  } as Response);
+  render(<OTAControl online lastSeen={0} device={{ id: 'train', capabilities: [] }} />);
+  await screen.findByRole('combobox', { name: 'Hosted firmware files' });
+  fireEvent.change(screen.getByLabelText('Upload firmware file'), {
+    target: { files: [new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'large.bin')] }
+  });
+  expect(screen.getByRole('alert')).toHaveTextContent('2 MiB limit');
+  expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false);
 });
 
 test('sends an uploaded firmware reference to an MQTT OTA device', async () => {
@@ -100,6 +149,6 @@ test('reports hosted sound listing errors without exposing manual URL entry', as
   render(<MP3Control online lastSeen={0} device={{ id: 'train', capabilities: [{
     id: 'sound', type: CapabilityType.Player, value: '', operations: [Operation.PlayURL], parameters: {}
   }] }} />);
-  expect(await screen.findByRole('alert')).toHaveTextContent('Configure PUBLIC_FILE_BASE_URL');
+  await waitFor(() => expect(screen.queryByText('Hosted')).not.toBeInTheDocument());
   expect(screen.queryByLabelText('Or enter a URL')).not.toBeInTheDocument();
 });

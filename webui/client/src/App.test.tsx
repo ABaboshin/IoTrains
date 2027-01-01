@@ -34,12 +34,21 @@ test('displays device categories independently of capabilities', async () => {
   jest.spyOn(global, 'fetch').mockResolvedValue({
     ok: true,
     json: async () => [
-      { device: { id: 'station', category: DeviceCategory.Station, capabilities: [] }, online: true, lastSeen: 0 },
+      { device: { id: 'station', category: DeviceCategory.Station, capabilities: [
+        { id: 'motor', type: CapabilityType.Train, value: '', operations: [], parameters: {} },
+        { id: 'player', type: CapabilityType.Player, value: '', operations: [], parameters: {} },
+        { id: 'light', type: CapabilityType.Light, value: '', operations: [], parameters: {} }
+      ] }, online: true, lastSeen: 0 },
       { device: { id: 'turnout', category: DeviceCategory.Turnout, capabilities: [] }, online: true, lastSeen: 0 }
     ]
   } as Response);
   render(<App />);
-  expect(within(await screen.findByRole('article', { name: 'station' })).getByText('Station')).toBeInTheDocument();
+  const station = await screen.findByRole('article', { name: 'station' });
+  const stationSubtitle = station.querySelector('.device-subtitle');
+  expect(stationSubtitle).toHaveTextContent('Station');
+  expect(stationSubtitle).not.toHaveTextContent('Train');
+  expect(stationSubtitle).not.toHaveTextContent('Sound');
+  expect(stationSubtitle).not.toHaveTextContent('Lights');
   expect(within(await screen.findByRole('article', { name: 'turnout' })).getByText('Turnout')).toBeInTheDocument();
   jest.restoreAllMocks();
 });

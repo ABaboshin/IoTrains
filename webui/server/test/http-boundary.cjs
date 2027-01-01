@@ -6,6 +6,23 @@ const { once } = require("node:events");
 const fs = require("node:fs");
 const os = require("node:os");
 
+function wavOfSize(size) {
+  const wav = Buffer.alloc(size);
+  wav.write("RIFF", 0);
+  wav.writeUInt32LE(size - 8, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(8000, 24);
+  wav.writeUInt32LE(16000, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(size - 44, 40);
+  return wav;
+}
+
 async function main() {
   const listener = net.createServer();
   listener.listen(0, "127.0.0.1");
@@ -50,7 +67,10 @@ async function main() {
     assert.equal(devices[0].state.speed, 50);
     assert.equal(devices[0].online, true);
     assert(devices[0].lastSeen > 0);
-    for (const [kind, name, content] of [["audio", "train whistle.mp3", "audio data"], ["firmware", "train.bin", "firmware data"]]) {
+    const mp3 = execFileSync("ffmpeg", ["-nostdin", "-hide_banner", "-loglevel", "error",
+      "-f", "lavfi", "-i", "sine=frequency=440:duration=1", "-ac", "2",
+      "-c:a", "libmp3lame", "-b:a", "192k", "-f", "mp3", "pipe:1"]);
+    for (const [kind, name, content] of [["audio", "train whistle.mp3", mp3], ["firmware", "train.bin", Buffer.from("firmware data")]]) {
       const form = new FormData();
       form.append("file", new Blob([content]), name);
       response = await fetch(`${base}/api/v1/files/${kind}`, { method: "POST", headers: { "X-IoTrains-Upload": "1" }, body: form });
@@ -63,23 +83,25 @@ async function main() {
       const filePath = new URL(uploaded.url).pathname.replace(/^\/rail/, "");
       response = await fetch(`${base}${filePath}`);
       assert.equal(response.status, 200);
-      assert.equal(response.headers.get("content-length"), String(Buffer.byteLength(content)));
       assert.equal(response.headers.get("x-content-type-options"), "nosniff");
       assert.equal(response.headers.get("content-disposition"), null);
-      assert.equal(await response.text(), content);
+      const saved = Buffer.from(await response.arrayBuffer());
+      assert(saved.length > 0);
+      if (kind === "firmware") assert.deepEqual(saved, content);
       const downloadUrl = `${base}${filePath}?download=1`;
       response = await fetch(downloadUrl);
       assert.equal(response.status, 200);
       assert.equal(response.headers.get("content-disposition"), `attachment; filename="${name}"`);
       assert.equal(response.headers.get("x-content-type-options"), "nosniff");
-      assert.equal(await response.text(), content);
+      assert.deepEqual(Buffer.from(await response.arrayBuffer()), saved);
 
       const duplicateForm = new FormData();
-      duplicateForm.append("file", new Blob(["other content"]), name);
+      duplicateForm.append("file", new Blob([content]), name);
       response = await fetch(`${base}/api/v1/files/${kind}`, { method: "POST", headers: { "X-IoTrains-Upload": "1" }, body: duplicateForm });
       assert.equal(response.status, 201);
       const duplicate = await response.json();
       assert.notEqual(duplicate.id, uploaded.id);
+      const duplicateContents = Buffer.from(await (await fetch(`${base}${new URL(duplicate.url).pathname.replace(/^\/rail/, "")}`)).arrayBuffer());
       const renameUrl = `${base}/api/v1/files/${kind}/${encodeURIComponent(duplicate.id.slice("server-file:".length))}`;
       const rename = (newName, header = true) => fetch(renameUrl, {
         method: "PATCH",
@@ -100,7 +122,7 @@ async function main() {
       assert.equal(renamed.name, renamedName);
       assert.notEqual(renamed.id, duplicate.id);
       assert.equal((await fetch(`${base}${new URL(duplicate.url).pathname.replace(/^\/rail/, "")}`)).status, 404);
-      assert.equal(await (await fetch(`${base}${new URL(renamed.url).pathname.replace(/^\/rail/, "")}`)).text(), "other content");
+      assert.deepEqual(Buffer.from(await (await fetch(`${base}${new URL(renamed.url).pathname.replace(/^\/rail/, "")}`)).arrayBuffer()), duplicateContents);
       assert.equal((await rename(renamedName)).status, 404);
       const deleteUrl = `${base}/api/v1/files/${kind}/${encodeURIComponent(uploaded.id.slice("server-file:".length))}`;
       assert.equal((await fetch(deleteUrl, { method: "DELETE" })).status, 403);
@@ -112,11 +134,31 @@ async function main() {
       assert.equal(response.headers.get("content-disposition"), null);
       assert.deepEqual(await (await fetch(`${base}/api/v1/files/${kind}`)).json(), [renamed]);
     }
+    for (const [kind, extension, maxMiB] of [["audio", "wav", 4], ["firmware", "bin", 2]]) {
+      const maxSize = maxMiB * 1024 * 1024;
+      const atLimit = new FormData();
+      atLimit.append("file", new Blob([kind === "audio" ? wavOfSize(maxSize) : Buffer.alloc(maxSize)]), `limit.${extension}`);
+      response = await fetch(`${base}/api/v1/files/${kind}`, { method: "POST", headers: { "X-IoTrains-Upload": "1" }, body: atLimit });
+      assert.equal(response.status, 201, await response.clone().text());
+      const limitFile = await response.json();
+      const limitPath = new URL(limitFile.url).pathname.replace(/^\/rail/, "");
+      response = await fetch(`${base}${limitPath}`, { method: "HEAD" });
+      assert.equal(response.status, 200);
+      if (kind === "firmware") assert.equal(response.headers.get("content-length"), String(maxSize));
+      else assert(Number(response.headers.get("content-length")) > 0);
+      const tooLarge = new FormData();
+      tooLarge.append("file", new Blob([Buffer.alloc(maxSize + 1)]), `too-large.${extension}`);
+      response = await fetch(`${base}/api/v1/files/${kind}`, { method: "POST", headers: { "X-IoTrains-Upload": "1" }, body: tooLarge });
+      assert.equal(response.status, 413);
+      assert.equal((await response.json()).error, `File exceeds the ${maxMiB} MiB limit`);
+      assert.equal(fs.readdirSync(path.join(filesDirectory, ".uploads")).length, 0);
+    }
     const audioBeforeConversion = await (await fetch(`${base}/api/v1/files/audio`)).json();
-    for (const format of ["wav", "ogg"]) {
+    for (const format of ["wav", "ogg", "mp3"]) {
       const audio = execFileSync("ffmpeg", ["-nostdin", "-hide_banner", "-loglevel", "error",
-        "-f", "lavfi", "-i", "sine=frequency=440:duration=0.15",
-        "-c:a", format === "wav" ? "pcm_s16le" : "libvorbis", "-f", format, "pipe:1"]);
+        "-f", "lavfi", "-i", "sine=frequency=440:duration=2", "-ac", "2",
+        "-c:a", format === "wav" ? "pcm_s16le" : format === "ogg" ? "libvorbis" : "libmp3lame",
+        ...(format === "mp3" ? ["-b:a", "192k"] : []), "-f", format, "pipe:1"]);
       const form = new FormData();
       form.append("file", new Blob([audio]), `converted.${format.toUpperCase()}`);
       response = await fetch(`${base}/api/v1/files/audio`, {
@@ -128,9 +170,10 @@ async function main() {
       assert(converted.id.endsWith("--converted.mp3"));
       const stored = path.join(filesDirectory, "audio", converted.id.slice("server-file:".length));
       const probe = JSON.parse(execFileSync("ffprobe", ["-v", "error",
-        "-show_entries", "stream=codec_name,sample_rate,channels", "-of", "json", stored], { encoding: "utf8" }));
+        "-show_entries", "stream=codec_name,sample_rate,channels,bit_rate", "-of", "json", stored], { encoding: "utf8" }));
       assert.equal(probe.streams.length, 1);
-      assert.deepEqual(probe.streams[0], { codec_name: "mp3", sample_rate: "44100", channels: 2 });
+      assert.deepEqual(probe.streams[0], { codec_name: "mp3", sample_rate: "44100", channels: 1, bit_rate: "64000" });
+      if (format === "mp3") assert(fs.statSync(stored).size < audio.length);
       execFileSync("ffmpeg", ["-nostdin", "-v", "error", "-i", stored, "-f", "null", "-"]);
       assert.equal(fs.readdirSync(path.join(filesDirectory, ".uploads")).length, 0);
       assert.equal((await fetch(`${base}/api/v1/files/audio/${encodeURIComponent(converted.id.slice("server-file:".length))}`, {
@@ -146,16 +189,16 @@ async function main() {
       assert.equal(fs.readdirSync(path.join(filesDirectory, ".uploads")).length, 0);
       assert.deepEqual(await (await fetch(`${base}/api/v1/files/audio`)).json(), audioBeforeConversion);
     }
-    const largeWav = execFileSync("ffmpeg", ["-nostdin", "-hide_banner", "-loglevel", "error",
-      "-f", "lavfi", "-i", "anullsrc=r=8000:cl=mono", "-t", "2100",
-      "-c:a", "pcm_u8", "-f", "wav", "pipe:1"], { maxBuffer: 32 * 1024 * 1024 });
+    const largeOgg = execFileSync("ffmpeg", ["-nostdin", "-hide_banner", "-loglevel", "error",
+      "-f", "lavfi", "-i", "anullsrc=r=8000:cl=mono", "-t", "600",
+      "-c:a", "libvorbis", "-f", "ogg", "pipe:1"], { maxBuffer: 4 * 1024 * 1024 });
     const convertedTooLarge = new FormData();
-    convertedTooLarge.append("file", new Blob([largeWav]), "long.wav");
+    convertedTooLarge.append("file", new Blob([largeOgg]), "long.ogg");
     response = await fetch(`${base}/api/v1/files/audio`, {
       method: "POST", headers: { "X-IoTrains-Upload": "1" }, body: convertedTooLarge
     });
     assert.equal(response.status, 413, await response.clone().text());
-    assert.equal((await response.json()).error, "Converted MP3 exceeds the 32 MiB limit");
+    assert.equal((await response.json()).error, "Converted MP3 exceeds the 4 MiB limit");
     assert.equal(fs.readdirSync(path.join(filesDirectory, ".uploads")).length, 0);
     assert.deepEqual(await (await fetch(`${base}/api/v1/files/audio`)).json(), audioBeforeConversion);
     assert.equal((await fetch(`${base}/api/v1/files/audio/${encodeURIComponent("../outside.mp3")}`, {
@@ -172,21 +215,6 @@ async function main() {
     assert.equal(response.status, 403);
     assert.equal((await fetch(`${base}/api/v1/files/unknown`)).status, 404);
     assert.equal((await fetch(`${base}/files/audio/.env`)).status, 404);
-    const maxSize = 32 * 1024 * 1024;
-    const atLimit = new FormData();
-    atLimit.append("file", new Blob([Buffer.alloc(maxSize)]), "limit.mp3");
-    response = await fetch(`${base}/api/v1/files/audio`, { method: "POST", headers: { "X-IoTrains-Upload": "1" }, body: atLimit });
-    assert.equal(response.status, 201);
-    const limitFile = await response.json();
-    const limitPath = new URL(limitFile.url).pathname.replace(/^\/rail/, "");
-    response = await fetch(`${base}${limitPath}`, { method: "HEAD" });
-    assert.equal(response.status, 200);
-    assert.equal(response.headers.get("content-length"), String(maxSize));
-    const tooLarge = new FormData();
-    tooLarge.append("file", new Blob([Buffer.alloc(maxSize + 1)]), "too-large.mp3");
-    response = await fetch(`${base}/api/v1/files/audio`, { method: "POST", headers: { "X-IoTrains-Upload": "1" }, body: tooLarge });
-    assert.equal(response.status, 413);
-    assert.equal(fs.readdirSync(path.join(filesDirectory, ".uploads")).length, 0);
     const send = (device, body) => fetch(`${base}/api/v1/device/${device}`, {
       method: "PUT", headers: { "Content-Type": "application/json", Origin: "https://untrusted.example" },
       body: JSON.stringify(body)

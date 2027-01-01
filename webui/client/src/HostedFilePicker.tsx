@@ -1,6 +1,6 @@
 import { Button } from '@mui/material';
 import { ChangeEvent, useEffect, useId, useRef, useState } from 'react';
-import { FileKind, HostedFile, HostedFilesChange, listHostedFiles, notifyHostedFilesChanged, uploadHostedFile } from './hostedFiles';
+import { FileKind, HostedFile, HostedFilesChange, listHostedFiles, notifyHostedFilesChanged, uploadHostedFile, uploadLimitMiB } from './hostedFiles';
 
 type Props = {
   kind: FileKind;
@@ -22,7 +22,7 @@ export function HostedFilePicker({ kind, value, onChange, useLocalReference = ki
   currentOnChange.current = onChange;
   const title = kind === 'audio' ? 'sound' : 'firmware';
   const extension = kind === 'audio' ? '.mp3' : '.bin';
-  const maxMiB = kind === 'firmware' && useLocalReference ? 2 : 32;
+  const maxMiB = uploadLimitMiB[kind];
   const fileValue = (file: HostedFile) => useLocalReference && file.id ? file.id : file.url;
 
   useEffect(() => {
@@ -96,11 +96,5 @@ export function HostedFilePicker({ kind, value, onChange, useLocalReference = ki
       <span className="file-help">{extension.toUpperCase()} · up to {maxMiB} MiB</span>
     </div>}
     {error && <div className="feedback error" role="alert">{error}</div>}
-    {kind === 'firmware' && <div>
-      <label className="field-label" htmlFor={`${inputId}-url`}>Or enter a URL</label>
-      <input id={`${inputId}-url`} className="field-input" type="url" placeholder="http://…"
-        value={value.startsWith('server-file:') ? '' : value}
-        onChange={event => onChange(event.target.value)} />
-    </div>}
   </div>;
 }

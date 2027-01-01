@@ -1,6 +1,6 @@
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, TextField } from '@mui/material';
 import { ChangeEvent, FormEvent, useEffect, useId, useState } from 'react';
-import { deleteHostedFile, FileKind, HostedFile, HostedFilesChange, hostedFileDownloadUrl, listHostedFiles, notifyHostedFilesChanged, renameHostedFile, uploadHostedFile } from './hostedFiles';
+import { deleteHostedFile, FileKind, HostedFile, HostedFilesChange, hostedFileDownloadUrl, listHostedFiles, notifyHostedFilesChanged, renameHostedFile, uploadHostedFile, uploadLimitMiB } from './hostedFiles';
 
 function FileSection({ kind }: { kind: FileKind }) {
   const [files, setFiles] = useState<HostedFile[]>([]);
@@ -46,8 +46,8 @@ function FileSection({ kind }: { kind: FileKind }) {
     event.target.value = '';
     if (!file) return;
     setActionError('');
-    if (!file.size || file.size > 32 * 1024 * 1024) {
-      setActionError('Choose a non-empty file of at most 32 MiB.');
+    if (!file.size || file.size > uploadLimitMiB[kind] * 1024 * 1024) {
+      setActionError(`Choose a non-empty file of at most ${uploadLimitMiB[kind]} MiB.`);
       return;
     }
     setBusy(true);
@@ -103,7 +103,7 @@ function FileSection({ kind }: { kind: FileKind }) {
     <div className="file-section-header">
       <div>
         <h2 id={`${inputId}-title`}>{title}</h2>
-        <p>{kind === 'audio' ? 'MP3, OGG or WAV files, up to 32 MiB. OGG and WAV are converted to MP3.' : '.BIN files, up to 32 MiB'}</p>
+        <p>{kind === 'audio' ? `MP3, OGG or WAV files, up to ${uploadLimitMiB.audio} MiB. All uploads are converted to mono MP3.` : `.BIN files, up to ${uploadLimitMiB.firmware} MiB`}</p>
       </div>
       <Button component="label" variant="outlined" disabled={busy}>
         {busy && !selected && !renaming ? 'Uploading…' : 'Upload'}

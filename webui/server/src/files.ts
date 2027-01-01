@@ -8,7 +8,7 @@ import { promisify } from "util";
 
 type FileKind = "audio" | "firmware";
 const extensions: Record<FileKind, string> = { audio: ".mp3", firmware: ".bin" };
-const maxFileSize = 32 * 1024 * 1024;
+const maxFileSizes: Record<FileKind, number> = { audio: 4 * 1024 * 1024, firmware: 2 * 1024 * 1024 };
 const storedName = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}--[a-z0-9_. -]+$/i;
 
 export class InvalidHostedFileError extends Error {}
@@ -25,8 +25,8 @@ async function convertAudio(source: string, destination: string, format: string)
       "-nostdin", "-hide_banner", "-loglevel", "error", "-n",
       "-protocol_whitelist", "file", "-f", format, "-threads", "1", "-i", source,
       "-map", "0:a:0", "-vn", "-sn", "-dn", "-map_metadata", "-1",
-      "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "128k",
-      "-threads", "1", "-fs", String(maxFileSize + 1), "-f", "mp3", destination
+      "-ac", "1", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "64k",
+      "-threads", "1", "-fs", String(maxFileSizes.audio + 1), "-f", "mp3", destination
     ], { timeout: 120000, maxBuffer: 64 * 1024, windowsHide: true });
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "ENOENT")
@@ -35,13 +35,13 @@ async function convertAudio(source: string, destination: string, format: string)
         (!("code" in error) || error.code !== "ERR_CHILD_PROCESS_STDIO_MAXBUFFER"))
       throw new AudioConversionError("Audio conversion timed out", 504);
     console.error("FFmpeg audio conversion failed", error);
-    throw new AudioConversionError("Could not convert audio to MP3; check that the OGG or WAV file is valid", 422);
+    throw new AudioConversionError("Could not convert audio to MP3; check that the audio file is valid", 422);
   }
   const stat = await fs.promises.lstat(destination);
   if (!stat.isFile() || stat.size === 0)
     throw new AudioConversionError("Audio conversion produced an empty MP3", 422);
-  if (stat.size > maxFileSize)
-    throw new AudioConversionError("Converted MP3 exceeds the 32 MiB limit", 413);
+  if (stat.size > maxFileSizes.audio)
+    throw new AudioConversionError("Converted MP3 exceeds the 4 MiB limit", 413);
 }
 
 export async function readStoredFile(reference: string, kind: FileKind, limit: number): Promise<Buffer> {
@@ -106,19 +106,22 @@ export function registerFileRoutes(app: express.Express): void {
   const temporary = path.join(directory, ".uploads");
   fs.mkdirSync(temporary, { recursive: true });
   for (const kind of Object.keys(extensions)) fs.mkdirSync(path.join(directory, kind), { recursive: true });
-  const upload = multer({
-    dest: temporary,
-    limits: { fileSize: maxFileSize, files: 1, fields: 0 },
-    fileFilter: (req, file, callback) => {
-      const extension = path.extname(file.originalname).toLowerCase();
-      if (!isKind(req.params.kind) || (req.params.kind === "audio"
-        ? ![".mp3", ".ogg", ".wav"].includes(extension) : extension !== extensions[req.params.kind])) {
-        callback(new Error("Unsupported file extension"));
-        return;
+  const uploads = (Object.keys(maxFileSizes) as FileKind[]).reduce((result, kind) => {
+    result[kind] = multer({
+      dest: temporary,
+      limits: { fileSize: maxFileSizes[kind], files: 1, fields: 0 },
+      fileFilter: (req, file, callback) => {
+        const extension = path.extname(file.originalname).toLowerCase();
+        if (!isKind(req.params.kind) || (req.params.kind === "audio"
+          ? ![".mp3", ".ogg", ".wav"].includes(extension) : extension !== extensions[req.params.kind])) {
+          callback(new Error("Unsupported file extension"));
+          return;
+        }
+        callback(null, true);
       }
-      callback(null, true);
-    }
-  });
+    });
+    return result;
+  }, {} as Record<FileKind, multer.Multer>);
 
   const checkKind: RequestHandler = (req, res, next) => {
     if (!isKind(req.params.kind)) { res.status(404).json({ error: "Unknown file category" }); return; }
@@ -147,10 +150,11 @@ export function registerFileRoutes(app: express.Express): void {
       res.status(403).json({ error: "Upload request header is required" });
       return;
     }
-    upload.single("file")(req, res, async error => {
+    const kind = req.params.kind as FileKind;
+    uploads[kind].single("file")(req, res, async error => {
       if (error) {
         if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE")
-          res.status(413).json({ error: "File exceeds the 32 MiB limit" });
+          res.status(413).json({ error: `File exceeds the ${maxFileSizes[kind] / (1024 * 1024)} MiB limit` });
         else if (error instanceof multer.MulterError || error.message === "Unsupported file extension")
           res.status(400).json({ error: error.message });
         else {
@@ -160,14 +164,13 @@ export function registerFileRoutes(app: express.Express): void {
         return;
       }
       if (!req.file) { res.status(400).json({ error: "Select a file to upload" }); return; }
-      const kind = req.params.kind as FileKind;
       const original = path.basename(req.file.originalname).replace(/[^a-z0-9_. -]/gi, "_");
       const name = original.slice(0, 100 - extensions[kind].length).replace(/\.[^.]*$/, "") + extensions[kind];
       const filename = `${randomUUID()}--${name}`;
       let converted: string | undefined;
       try {
         const extension = path.extname(req.file.originalname).toLowerCase();
-        if (kind === "audio" && extension !== ".mp3") {
+        if (kind === "audio") {
           converted = `${req.file.path}.mp3`;
           await convertAudio(req.file.path, converted, extension.slice(1));
           await fs.promises.unlink(req.file.path);

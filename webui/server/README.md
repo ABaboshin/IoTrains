@@ -1,6 +1,6 @@
 # Development
 
-Install FFmpeg (including `ffprobe`) on the server's PATH for OGG/WAV uploads and
+Install FFmpeg (including `ffprobe`) on the server's PATH for sound uploads and
 server HTTP tests. The Docker runtime already includes it; no npm conversion
 package is needed.
 
@@ -167,11 +167,12 @@ to be an HTTP(S) base URL reachable by the devices, for example
 address must not contain credentials, a query or a fragment.
 
 The UI accepts `.mp3`, `.ogg`, and `.wav` sound files and `.bin` firmware files
-(up to 32 MiB each). On upload, the server converts OGG/WAV to stereo, 44.1 kHz,
-128 kbit/s MP3 using FFmpeg; the returned name, reference, and library entry use
-`.mp3`. MP3 uploads are preserved without re-encoding. Only the finished MP3 is
+(up to 4 MiB for sound and 2 MiB for firmware). On upload, the server converts
+all sound files, including MP3s, to mono, 44.1 kHz, 64 kbit/s MP3 using FFmpeg.
+This trades some audio fidelity for smaller files suitable for a small speaker.
+The returned name, reference, and library entry use `.mp3`. Only the finished MP3 is
 stored, so playback and synchronization continue to send MP3s to devices.
-Both source and converted files are limited to 32 MiB; conversion has a two-minute
+Both source and converted sound files are limited to 4 MiB; conversion has a two-minute
 timeout. Invalid audio returns 422, oversized output 413, missing FFmpeg 503,
 and conversion timeout 504, without retaining a partial library entry.
 Conversion applies to uploads only, not arbitrary playback URLs.
@@ -186,7 +187,7 @@ Uploads use multipart field `file` and require `X-IoTrains-Upload: 1`; this
 header is not a substitute for authentication. The Files view lists, uploads,
 downloads, renames, and deletes server-hosted sound and firmware files; it does
 not manage files stored on devices. **Download** saves the hosted file using its
-displayed name. For OGG and WAV uploads, this is the converted MP3.
+displayed name. For sound uploads, this is the converted MP3.
 Deletion requires confirmation and
 `DELETE /api/v1/files/:kind/:filename` with `X-IoTrains-File-Action: 1`.
 Deleting a server file does not remove copies stored on devices. Protect the

@@ -97,14 +97,9 @@ export default function DevicesList({ category, search, deviceId, onCategoryChan
       {visibleRows.map(row => {
         const has = (type: CapabilityType) => row.device.capabilities.some(cap => cap.type === type);
         const category = row.device.category;
-        const types = Array.from(new Set([
-          category && (category[0].toUpperCase() + category.slice(1)),
-          has(CapabilityType.Train) && 'Train',
-          has(CapabilityType.Turnout) && 'Turnout',
-          has(CapabilityType.Switch) && 'Switch',
-          has(CapabilityType.Player) && 'Sound',
-          has(CapabilityType.Light) && 'Lights'
-        ].filter(Boolean))).join(' / ') || 'Device';
+        const subtitle = category
+          ? category[0].toUpperCase() + category.slice(1)
+          : 'Device';
         return <article className="device-card" key={row.device.id} aria-label={row.device.id}>
           <div className="device-header">
             <div className="device-identity">
@@ -113,7 +108,7 @@ export default function DevicesList({ category, search, deviceId, onCategoryChan
                   <rect x="5" y="3" width="14" height="15" rx="4" /><path d="M5 10h14M8 21l2-3m6 3-2-3M8 14h.01M16 14h.01" />
                 </svg>
               </span>
-              <div><div className="device-title">{row.device.id}</div><div className="device-subtitle">{types}</div></div>
+              <div><div className="device-title">{row.device.id}</div><div className="device-subtitle">{subtitle}</div></div>
             </div>
             <div className="device-header-actions">
               <span className={`device-status${row.online ? '' : ' offline'}`}><span className="status-dot" />{row.online ? 'Online' : 'Offline'}</span>
